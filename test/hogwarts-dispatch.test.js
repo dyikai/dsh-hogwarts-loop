@@ -152,9 +152,9 @@ class FakeSessionQuery {
     this.readCalls = []
   }
 
-  add(childId, { events, inheritedEventCount = 0 }) {
+  add(childId, { events, inheritedEventCount = 0, parentSession }) {
     this.sessions.set(childId, {
-      session: { id: childId, version: 4, createdAt: 0, isSeeded: inheritedEventCount > 0 },
+      session: { id: childId, parentSession, version: 4, createdAt: 0, isSeeded: inheritedEventCount > 0 },
       inheritedEventCount,
       events,
     })
@@ -342,6 +342,22 @@ test('sequential checkpoints continue the same child and never start a second on
   assert.equal(third.action, 'continued')
   assert.equal(third.childId, first.childId)
   assert.equal(subagents.startCalls.length, 1)
+})
+
+test('DSH 0.3.0-rc.2 spawn starts once and continues after reload without prepareContinuable', async () => {
+  const { ctx, subagents } = makeCtx()
+  subagents.providers.spawn = {
+    name: 'spawn', continuable: true, inheritsParentContext: false, capabilities: { agentOptions: true, depthLimit: true },
+  }
+  const exec = makeExec(new FakeSession('parent-030-rc2'))
+  const args = { role: 'severus', prompt: 'review' }
+  const first = await createDispatcher(ctx, makeConfig()).execute(args, exec)
+  assert.equal(first.action, 'started')
+  assert.equal(subagents.startCalls[0].agentOptions.model, DEFAULT_ROLES.severus.model)
+  const second = await createDispatcher(ctx, makeConfig()).execute(args, exec)
+  assert.deepEqual(second, { role: 'severus', action: 'continued', childId: first.childId })
+  assert.equal(subagents.startCalls.length, 1)
+  assert.equal(subagents.sendCalls.length, 1)
 })
 
 test('DSH 0.2.2-rc.1 starts with a nested request and continues the same child', async () => {
@@ -1041,6 +1057,19 @@ test('a fork-style backend is rejected because it cannot run the role on its con
   assert.equal(subagents.startCalls.length, 0)
 })
 
+test('continuable does not bypass fork or agentOptions restrictions', async () => {
+  const { ctx, subagents } = makeCtx()
+  const exec = makeExec(new FakeSession('parent-rc2-unsupported'))
+  const dispatch = () => createDispatcher(ctx, makeConfig()).execute({ role: 'harry', prompt: 'test' }, exec)
+  subagents.providers.spawn.continuable = false
+  await assert.rejects(dispatch(), /one-shot\/external/)
+  subagents.providers.spawn = { continuable: true, inheritsParentContext: true, capabilities: { agentOptions: true } }
+  await assert.rejects(dispatch(), /inherits its parent/)
+  subagents.providers.spawn = { continuable: true, inheritsParentContext: false, capabilities: { agentOptions: false } }
+  await assert.rejects(dispatch(), /does not accept per-child agent options/)
+  assert.equal(subagents.startCalls.length, 0)
+})
+
 test('a one-shot legacy binding is refused, not replaced', async () => {
   const parent = new FakeSession('parent-oneshot-binding')
   parent.append('tool/call', {
@@ -1293,6 +1322,49 @@ function legacyTask(role) {
     { type: 'text', text: composePrompt(DEFAULT_ROLES[role].persona, 'legacy task') },
   ] } }
 }
+
+test('an unmarked child with a parent relay is recovered without duplicating the role', async () => {
+  const parent = new FakeSession('parent-relay')
+  const { ctx, sessionQuery, subagents } = makeCtx()
+  parent.catalog('relay-harry')
+  const task = legacyTask('harry')
+  task.data.source = { kind: 'agent-message', form: 'relay', senderSessionId: parent.id }
+  task.data.content.unshift({ type: 'text', text: 'Agent lead sent a message: ' })
+  sessionQuery.add('relay-harry', { parentSession: parent.id, events: [task] })
+  const result = await createDispatcher(ctx, makeConfig()).execute({ role: 'harry', prompt: 'next' }, makeExec(parent))
+  assert.deepEqual(result, { role: 'harry', action: 'continued', childId: 'relay-harry' })
+  assert.equal(subagents.startCalls.length, 0)
+})
+
+test('a relay from another sender and a user-written prefix do not identify a role', async () => {
+  const parent = new FakeSession('parent-unrelated')
+  const { ctx, sessionQuery } = makeCtx()
+  for (const source of [{ kind: 'agent-message', form: 'relay', senderSessionId: 'other' }, { kind: 'user' }]) {
+    const id = `unrelated-${source.kind}`
+    parent.catalog(id)
+    const task = legacyTask('harry')
+    task.data.source = source
+    task.data.content.unshift({ type: 'text', text: 'Agent lead sent a message: ' })
+    sessionQuery.add(id, { parentSession: parent.id, events: [task] })
+  }
+  const result = await createDispatcher(ctx, makeConfig()).execute({ role: 'harry', prompt: 'first' }, makeExec(parent))
+  assert.equal(result.action, 'started')
+})
+
+test('a parent relay with only the sender block cannot trigger a replacement', async () => {
+  const parent = new FakeSession('parent-empty-relay')
+  parent.catalog('incomplete-relay')
+  const { ctx, sessionQuery, subagents } = makeCtx()
+  sessionQuery.add('incomplete-relay', { parentSession: parent.id, events: [{
+    type: 'user/message', data: { message: {
+      source: { kind: 'agent-message', form: 'relay', senderSessionId: parent.id },
+      content: [{ type: 'text', text: 'Agent lead sent a message: ' }],
+    } },
+  }] })
+  await assert.rejects(createDispatcher(ctx, makeConfig()).execute({ role: 'harry', prompt: 'next' }, makeExec(parent)),
+    { code: 'LEGACY_UNREADABLE' })
+  assert.equal(subagents.startCalls.length, 0)
+})
 
 for (const knownSource of ['catalog', 'result']) {
   test(`a ${knownSource} binding plus a different persona-only Harry is ambiguous`, async () => {

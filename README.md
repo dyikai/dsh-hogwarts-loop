@@ -120,7 +120,7 @@ How to tell it is really working:
 
 The same form has a second entry point: **Plugins → Installed plugins → `@dyikai/dsh-hogwarts-loop` → the `hogwarts-loop` row → Configure** (`plugins.row.config`).
 
-The page lists every cast member, one row each: **provider** and **model** are dropdowns fed by the host's model catalog (`remote.session.modelCatalog()`, grouped per provider); switching the provider switches the model to that provider's first entry. **Reasoning effort** is a dropdown built from the levels the selected model actually supports (blank = the model default), and the **max output tokens** field may be left empty. Below them, **Dispatch settings** holds the subagent backend and the delegation depth cap.
+The page lists every cast member, one row each: **provider** and **model** are dropdowns fed by the host's model catalog (`remote.models.catalog()` on DSH 0.3, `remote.session.modelCatalog()` on older versions); switching the provider switches the model to that provider's first entry. **Reasoning effort** is a dropdown built from the levels the selected model actually supports (blank = the model default), and the **max output tokens** field may be left empty. Below them, **Dispatch settings** holds the subagent backend and the delegation depth cap.
 
 Save writes every change as a single atomic, version-fenced `mutate` to this plugin's row in the current profile. **The next newly created role uses it** — no reinstall and no restart. Continuing an existing role preserves its child session and does not apply new creation defaults or replace it to switch models.
 

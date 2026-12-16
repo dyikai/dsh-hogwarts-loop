@@ -10,7 +10,7 @@
  *   (`<package>#<row>`), which the page binds and hands over ready-made.
  *
  * Provider and model are dropdowns fed by the Host model catalog
- * (`remote.session.modelCatalog()`), grouped per provider. When the catalog is
+ * (`remote.models.catalog()` on DSH 0.3), grouped per provider. When the catalog is
  * unavailable the same fields fall back to text inputs so the page never blocks.
  * Every edit is staged locally and submitted as one revision-fenced `mutate`.
  */
@@ -227,15 +227,20 @@ window.__ModuleLoader__.load({
     /**
      * Load the Host model catalog (provider groups + advertised models) and keep
      * it fresh: adapter changes and settings commits both change what is routable.
-     * @param {any} remote the `remote` client service
+     * @param {any} ctx the client context
      */
-    function useModelCatalog(remote) {
+    function useModelCatalog(ctx) {
       const [catalog, setCatalog] = React.useState({ status: 'loading', groups: [] })
       React.useEffect(() => {
+        const remote = ctx.remote
         let alive = true
         const load = () => {
           Promise.resolve()
-            .then(() => remote.session.modelCatalog())
+            .then(() => {
+              // The catalog moved namespaces; neither one is required on both versions.
+              const models = ctx.get('remote.models')
+              return typeof models?.catalog === 'function' ? models.catalog() : ctx.get('remote.session')?.modelCatalog()
+            })
             .then((result) => {
               if (!alive) return
               if (result && result.ok && result.value) {
@@ -273,7 +278,7 @@ window.__ModuleLoader__.load({
             }
           }
         }
-      }, [remote])
+      }, [ctx])
       return catalog
     }
 
@@ -520,7 +525,7 @@ window.__ModuleLoader__.load({
     }
 
     return {
-      inject: ['slots', 'locale', 'remote', 'remote.session', 'configForms'],
+      inject: ['slots', 'locale', 'remote', 'configForms'],
       apply(ctx) {
         let t = (key) => key
         try {
@@ -543,7 +548,7 @@ window.__ModuleLoader__.load({
 
         /** The form once a catalog is available (or has failed to load). */
         function CatalogForm(props) {
-          const catalog = useModelCatalog(ctx.remote)
+          const catalog = useModelCatalog(ctx)
           return h(FormBody, { state: props.state, mutate: props.mutate, t: props.t, catalog })
         }
 

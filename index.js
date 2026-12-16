@@ -663,13 +663,19 @@ async function identifyLegacyChild(ctx, childId) {
       if (event?.type !== 'user/message' || !isRecord(event.data)) return false
       return Array.isArray(event.data.content) || isRecord(event.data.message)
     })
-    const content = firstUser === undefined
-      ? undefined
-      : Array.isArray(firstUser.data.content)
-        ? firstUser.data.content
-        : firstUser.data.message?.content
+    const data = firstUser?.data
+    const message = Array.isArray(data?.content) ? data : data?.message
+    const source = message?.source
+    // Newer DSH wraps the initial task in a parent relay with a separate sender block.
+    let content = message?.content
+    if (source?.kind === 'agent-message') {
+      if (source.form !== 'relay' || !source.senderSessionId || source.senderSessionId !== snapshot.session?.parentSession) {
+        return { role: null }
+      }
+      content = content?.slice(1)
+    }
     const text = textOfContent(content)
-    if (firstUser === undefined || text.trim() === '') {
+    if (text.trim() === '') {
       // Catalog publication can precede logging the accepted first task. This
       // is unresolved identity, not proof that the child is unrelated; never
       // cache it, because the task may become readable on the next attempt.
@@ -849,7 +855,9 @@ function assertContinuableProvider(ctx, providerName) {
       'UNSUPPORTED_BACKEND',
     )
   }
-  if (typeof provider.prepareContinuable !== 'function') {
+  // DSH 0.3 declares the capability; older providers expose a preparation hook.
+  const continuable = provider.continuable ?? (typeof provider.prepareContinuable === 'function')
+  if (continuable !== true) {
     throw new HogwartsDispatchError(
       `hogwarts_dispatch: subagent backend "${providerName}" cannot host a continuable Hogwarts child; it is a one-shot/external backend. Hogwarts roles must keep the same child across checkpoints, so set delegation.provider to a local continuable backend such as "spawn".`,
       'UNSUPPORTED_BACKEND',

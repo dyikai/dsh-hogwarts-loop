@@ -112,7 +112,7 @@ plugin_manager -> { action: "remove_bundle", target: "@dyikai/dsh-hogwarts-loop"
 
 同一个表单还有第二个入口：**Plugins（侧栏）→ Installed plugins → `@dyikai/dsh-hogwarts-loop` → 行 `hogwarts-loop` → Configure**（`plugins.row.config`）。
 
-页面会列出每个演员，每个角色一行：**`Provider` 和 `模型` 都是下拉框**，选项来自 Host 的模型目录（`remote.session.modelCatalog()`，按 provider 分组）；切换 Provider 会自动把模型切到该 provider 下的第一项。`推理强度` 也是下拉框，选项按所选模型实际支持的档位生成（留空＝模型默认）；`最大输出 token` 可填可空。下方还有 `派发设置`（子代理后端、派发深度上限）。
+页面会列出每个演员，每个角色一行：**`Provider` 和 `模型` 都是下拉框**，选项来自 Host 的模型目录（DSH 0.3 使用 `remote.models.catalog()`，旧版使用 `remote.session.modelCatalog()`）；切换 Provider 会自动把模型切到该 provider 下的第一项。`推理强度` 也是下拉框，选项按所选模型实际支持的档位生成（留空＝模型默认）；`最大输出 token` 可填可空。下方还有 `派发设置`（子代理后端、派发深度上限）。
 
 改完点 **保存** —— 所有改动作为一个原子、带版本栅栏的 `mutate` 写入当前 profile 的该条目，**下一次创建新角色时生效**，不需要重装、也不需要重启。继续已有角色时保留原子会话，不套用新的创建默认值，也不会为了切换模型而换人。
 
