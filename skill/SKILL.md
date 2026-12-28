@@ -29,10 +29,14 @@ cast member, never `subagent` / `subagent_fork` / `spawn_teammate` as a replacem
 on that role's configured model; later calls continue the same child and its
 conversation, across checkpoints as well as fix→re-review rounds.
 
-```
-hogwarts_dispatch({ role: 'harry', description: 'CP1 build', prompt: '<first brief>' })
-// After CP1 passes: same Harry, same childId, not a new implementer.
-hogwarts_dispatch({ role: 'harry', description: 'CP2 build', prompt: '<next brief>' })
+```js
+const project = { root: '/work/app', directories: ['src'], instructions: ['AGENTS.md'],
+  constraints: ['Document exports'], stamp: '<current fingerprint>' }
+hogwarts_dispatch({ role: 'harry', description: 'CP1 build', prompt: '<first brief>', project })
+// After delivery, recheck scope; here it is unchanged.
+hogwarts_dispatch({ role: 'severus', description: 'CP1 review', prompt: '<review brief>', project })
+// Next CP: same Harry, same childId. Supply the newly verified scope.
+hogwarts_dispatch({ role: 'harry', description: 'CP2 build', prompt: '<next brief>', project: nextScope })
 ```
 
 Rules of dispatch:
@@ -41,8 +45,11 @@ Rules of dispatch:
   conventions, gates, and constraints. Later briefs give the next scope or
   findings and changed constraints; the child retains its own history but does
   not automatically see Albus's conversation. The tool prepends the current
-  Harry/Voldemort persona on continuations too, superseding historical role
+  Harry/Severus/Voldemort persona on continuations too, superseding historical role
   instructions without replacing the child or its creation-time model.
+- Supply current `project` for every Harry and Severus dispatch, including fixes,
+  probes and advisor-guided work. `root` is separate from `cwd`. The field is
+  optional for compatibility; no previous scope is automatically substituted.
 - CP completion, an idle/inactive child, context compaction, and returning from
   a Voldemort escalation are **not** reasons to create another Harry.
 - Dispatch is nonblocking. Wait for the relevant delivery before assigning that
@@ -57,6 +64,18 @@ Rules of dispatch:
 The tool schema lists the authoritative cast. Configure creation-time model
 routes in **Settings → Hogwarts Loop** (also available from the Plugins row).
 Changing defaults does not replace an existing role's child or reset its memory.
+
+### Project Instruction Compliance
+
+Before decomposition, read **`references/project-instructions.md`**. Resolve the
+real target and read scoped originals (including applicable `AGENTS.override.md`)
+from root to affected directories. Map mandatory rules to acceptance, gates and
+code reading. Harry and Severus each discover and read them independently even
+without `project`. Reassess affected work and evidence when scope or rules change.
+Match Harry's final-diff self-check and Severus's independent **Project Compliance**
+PASS to the same final snapshot and rules before APPROVE. These duties and the
+review admission rules below apply to direct assignments and standalone reviews
+too; a single dispatch does not automatically run the whole loop.
 
 ### Why this pattern earns its cost
 
@@ -114,8 +133,8 @@ to this loop, not its job).
   once at closeout, only when the plan carries design links). Independently
   verifies against the spec, audits Harry's gate evidence, probes adversarially
   by reading and reasoning — **review time is read time: no builds, no test
-  runs, no PoC compiles**; a suspicion only execution can settle goes back to
-  Harry as a prove-or-refute request — returns APPROVE or REQUEST-CHANGES with
+  runs, no PoC compiles**. Separates verification requests from findings and
+  returns APPROVE or REQUEST-CHANGES with
   categorized findings, rules but never fixes. Findings are candidates until a
   non-origin validator confirms them; the reviewer never validates his own. The
   one reviewer who touches a build is Argus, and only to launch the artifact
@@ -202,9 +221,13 @@ agent work contracts, **not runtime ACLs or automatic attempt counters**.
 ### Review discipline
 
 Use **`references/review-contract.md`** for the operational rules:
-- Report a concrete failure and the guard checked, not speculative concerns.
-- Albus batch-validates blocking candidates; complete static proof is enough.
-  Execution-only questions go to Harry, and the independent reviewer closes fixes.
+- Albus checks admission **before** batch validation. Only complete static
+  evidence chains qualify as candidate bugs. Separate grounded, falsifiable but
+  incomplete questions as nonblocking V-ID verification requests without severity.
+  Discard speculation. Correct an unsupported verdict without a repair round.
+- Cite the binding requirement and evidence deficit for a separate P2 proof gap.
+  A missing check cannot establish a runtime bug. Validate candidates independently
+  of both origin and author before repair; independently re-review fixes.
 - Count complete repair/re-review rounds, not messages. Evidence-only work has a
   separate finite budget; a successful probe plus repair is not two repair rounds.
 - Default to Severus alone. Add a specialist for a material risk or unresolved
@@ -223,12 +246,11 @@ green tree with the evidence (command, raw output, tree-state stamp). Reviewers
 read code and evidence; they do not compile, do not rerun suites, do not spin
 up simulators, and do not get worktrees to build in — every build a reviewer
 starts is cost the loop already paid once, and a rerun on an unchanged tree
-verifies the reporter, not the code. When a reviewer's suspicion can only be
-settled by running something, it returns as a **prove-or-refute request**
-(input, expected failure, the test to write) that Albus routes to Harry. Harry
-has the build: he returns the unchanged pre-fix red evidence for non-origin
-confirmation, then fixes only after confirmation; the test stays as the
-regression lock. The single exception is the UI walkthrough (Argus), which
+verifies the reporter, not the code. Albus may route a bounded verification
+request to Harry. Harry returns the actual pre-fix result. A disproved or
+inconclusive hypothesis is not a bug. Only an independently confirmed defect
+permits repair; retain the same repro for red/green evidence when needed.
+The single exception is the UI walkthrough (Argus), which
 launches the already-built app and never rebuilds it.
 
 ### Where the detail lives
@@ -246,7 +268,9 @@ read — or paste into a child's brief — the file for the role you are dispatc
   axes, adversarial technique, the professor bench (Severus=correctness lead,
   Alastor=security, Filius=performance, Minerva=concurrency, Argus=closeout UI
   walkthrough), coverage specialists vs claim refuters, review panels, security
-  triage, and how to wire in built-in review tooling.
+  triage, and additional evidence.
+- **`references/project-instructions.md`** — native DSH scope, supplemental
+  discovery (`scripts/project-instructions.mjs`), handoff and compliance verdicts.
 - **`references/review-contract.md`** — the canonical finding record and
   lifecycle (severity / evidence status / disposition), batch validation, the
   prove-or-refute evidence standard, stable IDs and class-of-bug handling, and

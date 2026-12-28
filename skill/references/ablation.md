@@ -5,6 +5,12 @@ bounded experiment with an actual deletion or simpler substitution before checkp
 approval review. A green suite establishes correctness evidence, not necessity of
 every design choice. This file is the canonical policy; other briefs reference it.
 
+Keep the mandatory rules in [Project Instruction Compliance](project-instructions.md)
+fixed across the candidate, every experiment and the final survivor. Never remove
+or weaken instructions or required checks to make a variant pass. Choose another
+hypothesis if a variant would violate a rule. An experiment waiver cannot waive
+a project rule. Reassess affected experiments when applicable instructions change.
+
 ## Choose a meaningful, bounded experiment
 
 Complexity affects hypothesis selection and experiment scale, not eligibility.

@@ -7,6 +7,11 @@ reviewer (**Severus** and the specialist bench — `reviewer.md`) fit together, 
 payload isn't specified here, it tends to get dropped; the handoffs are where a
 loosely-run loop leaks.
 
+Use [Project Instruction Compliance](project-instructions.md) before planning
+and throughout A–F, including every guided or scoped handoff. Refresh `project`
+when rules or scope change. Recheck affected implementation, acceptance, gates,
+ablation evidence and verdicts without resetting counters or unrelated work.
+
 ## The state machine
 
 ```
@@ -34,7 +39,7 @@ loosely-run loop leaks.
         │        └────────[D: review report]────────────────┘                        │
         │        │                                                                   │
         │   verdict?                                                                 │
-        │     ├── REQUEST-CHANGES ──[E: findings relay]──▶ HARRY                     │
+        │     ├── REQUEST-CHANGES → admission + validation → E: repair or proof      │
         │     │        ▲                                       │                     │
         │     │        └──────[F: fix report]─────────────────┘                     │
         │     │        └──────▶ back to [C] (Severus re-reviews)                       │
@@ -73,6 +78,8 @@ between roles.
 
 ### A — orchestrator → Harry: *implementer brief*
 - Checkpoint scope (this checkpoint's deliverables only).
+- Current `project`: absolute target root, affected directories, applicable
+  instruction paths, hard rules and available stamp. Require independent reads.
 - Exact spec section references (the standard to build to).
 - Gate commands (the done-condition), baseline and mandatory ablation scope under `ablation.md`.
 - Hard constraints (frozen surfaces, layering/dependency rules, etc.).
@@ -85,7 +92,9 @@ Full template in `implementer.md`.
 - Full gate results (real command output, including any ugly parts), stamped
   with the tree state they ran on.
 - Every deviation: ID + what changed + why.
-- Files changed / added.
+- Files changed / added, including untracked contents in the snapshot.
+- Harry's Project Compliance self-check on the final diff. Albus verifies it
+  against the current scope before sending a delivery for approval review.
 - Mandatory ablation evidence: candidate, unchanged acceptance, hypotheses, variant
   patches/stamps/raw results, decisions and combined-survivor gates (`ablation.md`).
 - Self-flagged risk spots ("review this hardest").
@@ -96,7 +105,9 @@ Full template in `implementer.md`.
 - For checkpoint approval review, confirmation the gate is green on this state.
   Scoped problem closure uses the separate lifecycle route in `review-contract.md`;
   it cannot yield checkpoint APPROVE.
-- How to see the diff + the baseline commit (only the unpassed changes).
+- Current `project` and Harry's self-check. Require independent scope discovery,
+  original instruction reads and Project Instruction Compliance on every review.
+- How to inspect the actual diff, untracked files and baseline snapshot.
 - Spec sections to check against.
 - Harry's declared deviation list (for rulings) and mandatory ablation evidence (`ablation.md`).
 - The current repair-round/evidence counts, and any
@@ -114,24 +125,31 @@ settled and reported alongside.
 - **Per specialist: the exact point he cannot settle**, not a risk adjective.
 - What he already ruled on, so the panel does not redo it.
 The orchestrator approves or trims for budget, including plan-derived constraints.
-Albus first tries to settle unsupported claims in validation; add a claim refuter
+Albus applies admission before any extra dispatch; add a claim refuter
 only for a consequential question that remains unresolved. Any added lens returns
 its scoped result for D, not a second full review (`reviewer.md`).
 
 ### D — Severus → orchestrator: *review report*
-- Verdict, reviewed snapshot, and concrete findings/closure evidence by stable ID.
+- Verdict, reviewed snapshot and findings/closure evidence by stable ID.
+  Require a complete evidence chain for each static bug candidate.
+- Separate verification requests by request ID, missing premise and bounded
+  check. No bug severity. A request alone cannot block approval. Omit pure
+  speculation. Cite any independently demonstrated mandatory proof gap.
+- Independent Project Compliance conclusion (PASS / FAIL / UNVERIFIED) and basis.
 - Deviation rulings, audited gate evidence, and unresolved evidence/coverage gaps.
 - On APPROVE: useful downstream memos.
 
 ### D→E — orchestrator: *validation*
-Batch-check blocking and security candidates using `review-contract.md`. Record
-who checked each disputed claim and why it was confirmed, refuted or left open.
-Static proof can suffice. An execution-only question authorizes a bounded evidence
-batch, not an unconfirmed repair. Preserve the evidence count across repair rounds.
+Albus applies Static review evidence in `review-contract.md` before counting
+findings. Reject speculation and separate incomplete, testable questions.
+Obtain a corrected verdict if the only asserted blocker fails this check.
+Batch-check blocking and security candidates. Record who checked each disputed
+claim and why. Static proof can suffice. Authorize bounded probes separately
+from repairs. Preserve the evidence count across repair rounds.
 
 ### E — orchestrator → Harry: *bounded request*
 - Confirmed defects to fix, by ID; or explicitly evidence-only questions.
-- Required proof, scope, and any rejected deviation or adjudication.
+- Required proof, current `project`, scope and any rejected deviation or adjudication.
 - Cumulative repair/evidence counts, ordinary remaining budgets or authorized
   extension; for an eligible guided root, its history, reassessment, bounded next
   implementation/validation and the narrow precedence being applied.
@@ -139,8 +157,11 @@ batch, not an unconfirmed repair. Preserve the evidence count across repair roun
 ### F — Harry → orchestrator: *response*
 - For a repair: changes by ID, relevant regression/gate evidence and final stamp;
   include unchanged-test red/green evidence when a repro was required.
-- For an evidence-only request: results on the reviewed snapshot, including failures
-  to settle the question. Albus validates these before authorizing repair.
+- For an evidence-only request, return actual results on the reviewed snapshot,
+  even if inconclusive. Only independent confirmation of a demonstrated defect
+  permits a linked finding and repair authorization.
+- Updated Project Compliance for the fix and affected scope, or the requested
+  evidence on the unchanged snapshot. Return to C for independent reassessment.
 - Updated or validly reused ablation evidence under `ablation.md`, unresolved items
   and task-owned temporary paths.
 
@@ -201,10 +222,10 @@ The payloads above are messages between real agents. In this Harness,
 - **Continue at every later edge.** Call `hogwarts_dispatch` with the same role
   for the next CP, findings relay, or re-review. Its childId remains the same;
   `description` supplies the first display label, not a new identity; later
-  briefs do not relabel the child. Harry/Voldemort continuations also prepend the
-  current persona, superseding old implementer/escalation instructions while
-  retaining history, binding and creation-time model. Other roles keep task-only
-  continuation transport. Finishing a CP or
+  briefs do not relabel the child. Harry/Severus/Voldemort continuations prepend
+  the current persona, superseding former role instructions while retaining history,
+  binding and creation-time model. Other roles keep brief-only continuations.
+  Pass current `project` each time; do not pass `cwd` after creation. Finishing a CP or
   becoming inactive does not end the child's conversation. Never bypass reuse
   by invoking a different spawning tool.
 - **Recover, do not replace.** Resuming the same parent session recovers the
@@ -231,7 +252,8 @@ turns the loop into a build queue. The fix is not to trust more — it is to
 notice what a gate run actually proves:
 
 **A gate result belongs to a tree state.** It stays valid until the tree
-changes; rerunning it on an unchanged tree verifies the *reporter*, not the
+or its applicable verification requirements change. Rerunning it on an unchanged
+tree with unchanged requirements verifies the *reporter*, not the
 code. So the invariant worth paying for is: **no state reaches a commit without
 the full gate having passed on that exact state** — not "everyone reruns
 everything."
@@ -249,10 +271,9 @@ Severus verifies gates by
 a tree-state stamp that matches the diff under review, and scope honesty
 (skipped tests are not passed tests) — never by rerunning the suite and never
 by compiling anything: review time is read time, and reviewers get no build
-permissions, no worktrees to compile in, no simulators. A suspicion that only
-execution can settle goes back to Harry as a prove-or-refute request; he has
-the build, he writes the pre-fix repro, returns the unchanged red evidence for
-non-origin confirmation, and fixes only after the confirmed finding is relayed.
+permissions, no worktrees to compile in, no simulators. Harry handles authorized
+prove-or-refute requests. He returns the actual pre-fix result for non-origin
+validation and fixes only after a confirmed finding is relayed.
 The single exception is Argus, who launches the artifact Harry's final full gate
 already produced — he never rebuilds either. The batch validation between D and E is also read-only: the
 validator inspects chains, oracles, entrypoints and stamps, and Harry still
@@ -272,12 +293,13 @@ Pick the economy from the full gate's *measured* cost:
 - **Expensive mode** (full gate in tens of minutes — e.g. an iOS app):
   - **Iterating:** fast gate only. **One** full gate before the delivery
     report, stamped with the tree state it ran on (e.g.
-    `git diff HEAD | shasum` + the `git status --porcelain` listing).
+    the diff against the approved baseline plus content hashes of untracked
+    deliverables). Track the applicable instruction snapshot alongside it.
   - **Fix rounds (edges E/F):** fast gate per fix.
   - **Before commit:** any fix round means the tree changed since the delivery
     full gate — so exactly **one** final full gate on the final state, run by
-    Harry, its stamp audited by Albus before committing. Never a second run on
-    the same state; it buys nothing.
+    Harry, its stamp audited by Albus before committing. Reuse its results
+    while both the tree and applicable requirements remain unchanged.
   - **Parallel landings:** one full gate after each landing, on the merged
     state (as in Transport).
 - **Unaffordable suites** (simulator/device UI tests, long e2e runs): pull them
@@ -288,9 +310,9 @@ Pick the economy from the full gate's *measured* cost:
 
 What survives in every mode: checkpoint approval review requires green (scoped
 problem closure is separate as above), findings
-must still be *proved* (a constructed causal chain, or a failing test Harry
-writes on the reviewer's prove-or-refute request — never a vibe, and never a
-build started by the reviewer), and the committed state has a full-gate pass
+must still be *proved* (a complete static chain or independently validated
+pre-fix evidence from Harry on Albus's authorization, never a build started
+by the reviewer), and the committed state has a full-gate pass
 attached by construction. The audit trail
 (raw output + tree-state stamp) is what keeps a misread green from slipping
 through.
@@ -321,8 +343,8 @@ name it, do not convene:
   structurally blind to: a second *layer* with different rules from the one the
   diff sits in, a different *artifact class* (configuration, assets, build
   settings, generated code), or a dependency boundary whose behavior is not in
-  this repo. A claim that needs an empirical probe rather than a read is not a
-  lens — it is a prove-or-refute request to Harry.
+  this repo. A grounded, decidable empirical question is not a lens — separate
+  it as a verification request for Albus to consider.
 - **Severus + a full panel** — a checkpoint whose failure is expensive *and*
   whose surface spans several of those at once. Rare. One or two per run.
 
@@ -415,11 +437,10 @@ Its storage is an explicit plan-time decision (`assets/plan-template.md`):
 
 ## What the orchestrator does at each verdict
 
-- **REQUEST-CHANGES:** batch-validate the blocking candidates (D→E above); relay
-  the confirmed P1/P2 findings and open evidence routes (edge E) → Harry fixes
-  (edge F) → Severus re-reviews (edge C). Never advance with an open confirmed
-  P1/P2, an unresolved blocking `needs-evidence`, or a required human approval
-  replaced by consensus.
+- **REQUEST-CHANGES:** validate blocking candidates (D→E above). Route confirmed
+  repairs or evidence-only requests through E/F and obtain independent re-review
+  at C. Never advance with an open confirmed P1/P2, unresolved required proof or
+  a required human approval replaced by consensus.
 - **Before more author work:** apply the separate repair-round and evidence
   budgets in `review-contract.md`. Complete the verdict on an existing repair;
   reassess before more work and apply the one-root advisor-guided precedence when
@@ -427,7 +448,10 @@ Its storage is an explicit plan-time decision (`assets/plan-template.md`):
   serious finding.
 - **APPROVE:** confirm the approval gate (`review-contract.md`) is satisfied —
   every candidate accounted for, gate green on the exact state, deviations ruled,
-  P2 waivers attributed, no unresolved required verification. Albus completes
+  P2 waivers attributed, no unresolved required verification. Match Harry's
+  self-check and Severus's independent Project Compliance PASS to the final
+  snapshot and effective rules. Missing or stale evidence, FAIL or UNVERIFIED
+  blocks checkpoint approval. Albus completes
   temporary-artifact cleanup below, records the lightweight feedback entry, then
   commits the checkpoint's code/tests as one traceable unit. A working plan or
   review report is not part of that commit unless the user approved it as a
@@ -502,8 +526,9 @@ loop's memory between stages, not a default repository file.
   to manual acceptance). Argus launches the app Harry's final full gate already
   built and walks the milestone's flows in the simulator against the Figma
   frames; findings (screenshot + violated frame) come back as a normal review
-  report — P1/P2 block closeout, Harry fixes, Argus re-walks the affected
-  flows. Full discipline in `reviewer.md` (Argus).
+  report — validate P1/P2 independently, Harry fixes confirmed defects, Argus re-walks the affected
+  flows. Send any closeout edits through the same self-check and independent
+  compliance re-review. Full discipline in `reviewer.md` (Argus).
 - Compile the acceptance mapping: every requirement ↔ how it was verified
   (automated test / headless assertion / **manual or user acceptance** for
   anything the environment couldn't execute — stated as such, never faked).
@@ -534,8 +559,7 @@ loop's memory between stages, not a default repository file.
   wrong. A bare claim is never enough: audit the evidence (command, raw output,
   tree-state stamp, scope). And a suite rerun on an unchanged tree verifies the
   reporter, not the code — all building and test execution is Harry's, in
-  development; a reviewer who needs something run sends Harry a
-  prove-or-refute request instead of compiling a PoC himself.
+  development. Send grounded verification requests to Albus, not directly to Harry.
 - **A red checkpoint seeks APPROVE.** Bounce it at edge B; do not confuse this
   with scoped problem closure under `review-contract.md`'s lifecycle rule.
 - **Advancing with open P1/P2.** The whole point is not shipping the known bug.

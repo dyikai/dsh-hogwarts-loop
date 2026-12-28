@@ -8,8 +8,9 @@ is supplied with this skill.
 ## Keep ordinary feedback small
 
 At pass or stop, record a short note in the session/working plan:
-- counts of confirmed/refuted/needs-evidence findings and any escaped defects;
-- repair rounds and evidence batches used, including why a limit was reached;
+- counts of confirmed and refuted findings, separate verification requests and
+  any escaped defects
+- repair rounds and evidence batches used, including why a limit was reached
 - measured time/tokens/tool cost, or "unavailable".
 
 An accepted fix is not ground truth. Review the underlying failure before using
@@ -22,8 +23,14 @@ by default or turn every checkpoint into a benchmark exercise.
 `assets/eval-inputs.md` and `assets/eval-expectations.md` are **synthetic smoke
 cases**, not a representative benchmark. Inputs go to the reviewer; expectations
 stay with the scorer, outside the reviewer's accessible evaluation context.
-E1–E4 exercise finding quality; E5 exercises orchestration decisions. Do not score
-an orchestrator's supplied facts as if the reviewer discovered them.
+E1–E4 exercise finding quality and E5 exercises orchestration decisions.
+E6 covers project scope, compliance, repairs and approval. Give each role only its
+assigned case and the original inputs. For discovery trials materialize the
+specified tree in an isolated workspace and supply the target and task without
+the instruction table. Record paths actually inspected separately from reported
+verdicts. Exclude facts supplied by the orchestrator when scoring discoveries.
+E7 varies the evidence behind a single change. Score false bug reports,
+unsupported probes and unwarranted approval blocks separately.
 
 `assets/eval-legacy-inputs.md` adds a repository-derived test-isolation case with
 faulty/partial/correct snapshots. Its separate `eval-legacy-expectations.md` holds

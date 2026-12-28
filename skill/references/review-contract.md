@@ -5,20 +5,69 @@ paperwork. This file owns finding validation, closure and review budgets.
 `loop.md` describes transport; `reviewer.md` describes review technique and lenses.
 These are instructions for agents, not a runtime state machine or tool ACL.
 
-## Report a defect, not a checklist
+## Static review evidence
 
-For each blocking finding, give a stable ID, severity, location, and a concrete
-chain: **input/state → path → wrong consequence**, including the guard checked.
-Identify the reviewed snapshot once per report. Add provenance when it matters
-(pre-existing, checkpoint-introduced or repair-introduced); don't repeat metadata
-that is already clear. P3 observations need no full finding ledger.
+Apply the same rule in initial, standalone and repair reviews, including every
+new issue on a fix. Identify the reviewed snapshot once (baseline plus actual
+changes, including untracked contents). Before reporting a suspected bug,
+Severus must choose one of these outcomes.
 
-Severity describes impact if true: P1 is a blocking correctness/security defect;
-P2 is a blocking spec, contract or required-verification gap; P3 is non-blocking.
-Evidence is separate: `candidate`, `confirmed`, `refuted`, or `needs-evidence`.
-A suggested repair is not proof, and `confirmed` does not mean fixed.
+1. **Candidate bug** (`F-…`, severity, `candidate`). Require a complete static
+   evidence chain. Cite the violated contract or invariant and expected result.
+   Show a concrete input or state reachable through a supported entrypoint.
+   Trace the relevant control or data flow through the change with file:line
+   references to the observable wrong result. Identify the applicable guards,
+   callers and strongest counterexample checked, and explain why they do not
+   prevent it. Account for every necessary premise, including ordering or
+   external behavior. A rare but demonstrably reachable path qualifies.
+   No runtime repro is required for complete static proof. The finding still
+   needs independent validation before repair.
+2. **Verification request** (`V-…`, `needs-evidence`). If a concrete observation
+   supports a falsifiable concern but any link is missing, use only this route.
+   In a separate section give the observed facts and location, missing premise,
+   real entrypoint and input, bounded check, and results that would prove or
+   refute the hypothesis. Cite any existing requirement for that check.
+   Give it no bug ID or severity. A request alone cannot authorize repair,
+   count as a defect or failed attempt, or block approval.
+3. **Pure speculation**. Discard unsupported guesses, imaginary call paths,
+   hypothetical future changes, dangerous-looking code alone, claims defeated
+   by a guard and possibilities without a grounded, decidable check. Omit them
+   entirely. No finding, P3, verification request, coverage gap, UNVERIFIED,
+   REQUEST-CHANGES, approval block, repair, probe or specialist dispatch.
+
+A direct contract or project violation has its own complete chain of **applicable
+rule → changed file:line → demonstrated breach**. Check scope, overrides and
+exceptions. For a **separate P2 verification gap**, cite the binding spec,
+checkpoint, gate or mandatory project rule and show precisely what evidence
+is absent or inadequate. That gap can block
+approval independently of a suspected bug. Never infer a runtime failure from
+missing evidence or make an optional probe mandatory.
+
+Use stable finding IDs and identify repair-introduced issues. P1 is a blocking
+correctness/security defect, P2 a blocking spec, contract or required-verification
+gap, and P3 a non-blocking observation. Severity never substitutes for evidence.
+A new finding is a `candidate` until independently `confirmed` or `refuted`.
+`needs-evidence` tracks a question separately. Confirmation does not close a fix.
+
+## Project Instruction Compliance
+
+Use [project-instructions.md](project-instructions.md) for scope, severity,
+exceptions and reporting. Mandatory violations and missing required compliance
+checks are at least P2, even for comments or formatting. Advice alone is P3.
+
+Severus cannot confirm his own candidate. Pending blocking compliance validation means
+UNVERIFIED unless a confirmed open violation already makes the conclusion FAIL.
+After batch validation, record the finding disposition. On refutation or valid
+exemption, return the basis to Severus for an updated verdict. A confirmed breach
+requires repair and independent re-review unless validly exempt. A verification
+gap alone calls for proof, never a speculative code change.
 
 ## Validate before asking for repairs
+
+Before batching, Albus checks admission. Keep complete candidates; convert a
+grounded incomplete chain only to a separate V-ID. Drop speculation. If only a
+request or speculation caused REQUEST-CHANGES, obtain a corrected verdict from
+Severus without a repair round. Do not count questions as findings.
 
 Albus checks blocking and security candidates in one batch, not by spawning an
 agent per finding. For each claim, a reviewer other than its origin or code author
@@ -29,15 +78,19 @@ an unresolved, consequential question needs another reviewer.
   running test merely because the finding concerns executable code.
 - Refute a claim when a guard or counterexample defeats it; record why and do not
   send it for repair. A refutation covers that scenario, not every related bug.
-- If execution is necessary, mark `needs-evidence`: name the owner, real entrypoint,
-  observable result, bounded scenario and finite command/time budget. Harry runs
-  the probe; reviewers do not build or execute it. An evidence request is not an
-  authorization to repair an unconfirmed defect.
-- Inspect that evidence before authorizing repair. A setup failure or a private
-  test seam that bypasses the shipping path does not confirm the claim. Required
-  unresolved evidence blocks approval; silence and an old green suite do not
-  resolve it. A risk acceptance must be explicit, scoped and attributable to the
-  authorized risk owner, never inferred by the agents.
+- If validation exposes an unsupported premise, withdraw the candidate and
+  apply the static review rule again. Keep any verification request separate.
+  If this removes the only blocker, obtain the corrected verdict from Severus.
+- Albus may route a bounded prove-or-refute request to Harry with a finite
+  command/time budget. Harry returns the actual pre-fix result. Reviewers
+  never build or execute the probe. A non-origin, non-author validator checks
+  the real entrypoint, snapshot, expected behavior and outcome. If this proves
+  a defect, record a linked finding with severity and independent confirmation
+  before Albus authorizes repair. Do not promote the V-ID itself to a bug ID.
+- Close a disproved request. A setup failure, bypassed shipping path or
+  inconclusive result proves no bug. Keep any required evidence gap open.
+  A risk acceptance must be permitted, explicit, scoped and attributable to the authorized
+  risk owner, never inferred by the agents.
 
 ## Fix and re-review
 
@@ -57,6 +110,10 @@ instances explicitly instead of silently expanding the work.
 
 Checkpoint approval requires accounted-for candidates, independent closure of fixes and the
 full gate on the final tree, plus the mandatory ablation readiness in `ablation.md`.
+Albus must verify Harry's self-check and Severus's independent Project Compliance
+PASS for the current instructions and final snapshot. FAIL, UNVERIFIED, missing
+or stale required checks block checkpoint APPROVE. Generic risk acceptance or
+a P2 waiver cannot override a project rule that forbids exceptions.
 Confirmed P1s must be fixed, never waived; P2s must be
 fixed or explicitly waived by an authorized decision-maker with scope and reason.
 Required verification must be completed or explicitly risk-accepted as above;
@@ -72,7 +129,8 @@ whole checkpoint or plan. Bounded diagnosis/implementation and all safety rules
 below still apply.
 
 Harry supplies the repair snapshot, required target gates and acceptance evidence,
-including affected paths. Severus may perform a scope-limited **read-only problem
+including affected paths. Require compliance for the problem and its affected paths.
+Severus may perform a scope-limited **read-only problem
 closure** while the checkpoint is unfinished or red only if the remaining work or
 failures are demonstrably unrelated and this problem's required verification and
 affected paths are satisfied. If required problem verification is red or attribution

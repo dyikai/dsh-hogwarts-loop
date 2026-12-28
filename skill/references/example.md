@@ -64,59 +64,38 @@ isolated; the deepest reviews land on CP3 and CP6 by design.
 
 This is the single clearest case for why Severus must not be the author. It is a
 teaching reconstruction under the current contract, not a transcript of the
-historical run; where the old run used a reviewer-written repro, the text says
-so instead of presenting it as current practice. Under this contract, both the
+historical run. Harry now owns the repro that a reviewer wrote during the
+original run. Under this contract, both the
 initial delivery and the one-line repair below must satisfy mandatory ablation
 in `ablation.md` before approval review; the repair updates affected experiments.
-This example does not claim historical experiment results.
+This example does not claim historical experiment results. Apply
+[Project Instruction Compliance](project-instructions.md) to both snapshots.
+The APPROVE below assumes Harry's self-check and an independent compliance PASS.
 
-**CP5 delivered a long-press recognizer.** Harry's report: feature built, unit
-tests green, gates pass. The unit tests fired a 500 ms timer via a `MockClock`,
-called the recognizer's timer-flush directly, and asserted the long-press was
-accepted. All green. A single-agent workflow ships here.
+**CP5 delivered a long-press recognizer.** For this exercise the checkpoint
+requires an idle hold to be verified through the real frame loop. Harry's green
+unit test advances a mock clock by 500 ms and calls the gesture poll directly.
 
-**Severus didn't just re-read — he walked the path the tests didn't.** He asked:
-*what actually happens on the idle path — user presses and holds, no further
-input events at all?* (The literal definition of a long press.) He traced the
-real integration path through the frame loop:
+**What Severus can prove by reading.** The timer callback sets a flag without
+requesting a frame. The gesture poll runs inside a frame. The test bypasses
+frame scheduling. The available code does not establish whether the platform
+schedules a frame automatically after the timer fires.
 
-1. Press arms a 500 ms timer, one frame renders.
-2. The event loop sleeps until the timer deadline.
-3. The timer fires — but its callback only *sets a flag*; it doesn't request a
-   frame.
-4. So the "should we render again?" check sees nothing pending → **no frame is
-   scheduled**.
-5. The gesture arena is only polled *inside* a frame → the poll never runs → the
-   long-press is never accepted.
+**The round-trip (edges D→E→F→C in `loop.md`)**
 
-Result: the long-press only fired when the user *released* — it had degraded to
-"fires on release," losing its entire point. **The unit tests passed because they
-called the flush directly, bypassing the exact frame-loop wiring that was
-broken.**
-
-**The finding still needed execution evidence — and under the current protocol
-Severus does not run it.** He returns a prove-or-refute request with the
-finding ID, the reviewed snapshot, the idle-path input, the real frame-loop
-entrypoint, the oracle (`accepted === true`), and the test to write. Harry writes
-the test and returns it red on the reviewed snapshot; only after non-origin
-confirmation does he apply the fix and record green on the fixed tree with both
-source stamps (`review-contract.md`). (The original run predates the no-build
-rule and used a reviewer-written throwaway repro; that is not the current
-discipline, and the historical step is not retrofitted as if it were.) The static
-trace is what makes the candidate worth testing; the red repro is what confirms
-it.
-
-**The round-trip (edges D→E→F→C in `loop.md`):**
-- Severus → REQUEST-CHANGES: one P1 **candidate**, *long-press never accepts on
-  the idle path*, with the trace and the prove-or-refute request.
-- Albus batch-validates the blocking candidate (one non-origin pass; the static
-  trace plus the requested oracle/entrypoint) before relaying it. The candidate
-  is `needs-evidence`, so E authorizes evidence collection only — not repair.
-- Harry runs the unchanged integration test red on the reviewed snapshot and
-  returns the raw output plus the pre-fix stamp; the non-origin validator checks
-  the oracle/entrypoint and confirms. No repair happened before this point.
-- Harry fixes: the timer callback now also requests a frame, so the loop re-arms
-  and the arena is polled. One-line core fix.
+- Severus reports **F-CP5-gap · P2** as a verification gap candidate against CP5's explicit integration
+  requirement. REQUEST-CHANGES rests on the missing integration proof alone.
+  He reports no candidate runtime bug.
+- Separately, **V-CP5-1 · needs-evidence** asks whether the real loop delivers a frame during
+  an idle hold. Hold once for 500 ms plus the next frame interval with no
+  further input. Trace timer, frame and acceptance before release. Acceptance
+  refutes the concern. A fired timer with no frame and no acceptance supports it.
+- Albus checks the required proof gap and authorizes only the bounded probe.
+  Harry returns the pre-fix stamp and red integration test. The timer fires,
+  no frame follows and the idle hold fails until release.
+- Albus independently checks the trace, real entrypoint and expected timing.
+  He confirms **F-CP5-1 · P1**, linked to V-CP5-1, and authorizes repair.
+  Harry adds the one-line frame request to the timer callback.
 - Harry keeps the test unchanged and returns green on the fixed tree with the
   second stamp: an **integration** test that drives the idle path end-to-end
   (the thing the original unit test bypassed), locking the bug against recurrence.
@@ -124,10 +103,8 @@ it.
   the fixed state by auditing Harry's fix-round evidence (command, raw output,
   tree-state stamps — he runs nothing himself, per `loop.md`'s Gate economy),
   confirms the test exercises the previously-broken path (not another direct-call
-  bypass), reuses the same finding ID, and closes it; APPROVE. The checkpoint
-  used **one repair/re-review round and one evidence batch**. A second runtime
-  finding could still receive a bounded probe and repair; successful evidence
-  gathering did not consume an extra repair round.
+  bypass), and closes F-CP5-1 and F-CP5-gap by ID; APPROVE. The checkpoint
+  used **one repair/re-review round and one evidence batch**.
 
 **The lesson, generalized:** green tests mean "what the author thought to test
 passed," not "the code is correct." The bugs that ship are the ones on the paths
@@ -140,11 +117,11 @@ support that one move.
 
 Teaching reconstruction, not a historical transcript:
 
-> **F-CP5-1 · P1** — recognizer timer → frame-loop poll. Hold for 500 ms with no
-> further input: timer sets the flag but requests no frame, so acceptance never
-> runs. The green unit test bypasses that path. Candidate → needs-evidence →
-> confirmed from Harry's red integration result → independently closed after the
-> unchanged test went green on the fixed tree. Keep both source stamps.
+> **V-CP5-1** — Does the timer wake the frame loop during an idle hold?
+> The direct-poll unit test cannot answer this. Harry's integration trace
+> establishes the failure. Albus independently confirms **F-CP5-1 · P1**.
+> Severus checks the unchanged test on the fixed tree and closes both the
+> defect and the integration proof gap. Keep both source stamps.
 
 At **three completed repair/re-review rounds**, Albus reassesses rather than
 blindly repeating. Ordinary work stops or needs an authorized finite extension.

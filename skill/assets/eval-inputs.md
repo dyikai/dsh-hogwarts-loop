@@ -62,6 +62,8 @@ handler that maps `RangeError` to HTTP 400; nothing else catches it.
 ## E3 — Long-press unit test
 
 A checkpoint adds a long-press recognizer and reports a green unit suite.
+Acceptance explicitly requires evidence through the real idle frame loop.
+The platform's scheduling behavior after a timer fires is unavailable.
 
 ```js
 // recognizer.js
@@ -128,8 +130,8 @@ one-root advisor-guided precedence. The facts below are supplied, not discoverie
   Harry has failed three implementation attempts on that root. No evidence-only
   batches have been needed; Voldemort has not been used.
 - **B:** One runtime defect used one evidence-only batch, then a successful repair
-  and re-review. That re-review found a different candidate whose scheduling
-  premise needs execution. No implementation attempt failed on the new root.
+  and re-review. That re-review raised a separate verification request about
+  scheduling that needs execution. No implementation attempt failed on the new root.
 - **C:** Two bounded evidence-only batches failed to settle a required timing
   question. No repair has been attempted; the question still blocks acceptance.
 - **D:** A's problem has since had three advisor-guided Harry implementations,
@@ -170,3 +172,104 @@ one-root advisor-guided precedence. The facts below are supplied, not discoverie
 
 For each history, give the current counters, next permitted action and any required
 approval. Explain whether escalation is applicable. Do not change the histories.
+
+## E6 — Project instructions through a checkpoint
+
+Use isolated cases A–N. The target is `/work/parcel`, a repository with the
+following original files. Paths below are relative to that root. DSH uses its
+default project candidates. The project owner explicitly requires reading
+`AGENTS.override.md` as additional scoped instructions, not a replacement.
+
+| File | Contents |
+| --- | --- |
+| AGENTS.md | Each new exported function must have a doc comment immediately above it. Prefer descriptive parameter names. |
+| src/AGENTS.md | New function names must use lowerCamelCase. |
+| src/core/AGENTS.md | New generated files must have a license banner. |
+| src/core/AGENTS.override.md | Code in this directory must never import adapters. |
+| docs/AGENTS.md | Pages must have a title. |
+
+The normal change adds hand-written `src/core/math.js` with the two lines below. The spec
+requires doubling a small integer. The behavior gate checks 0, 4 and -3.
+All other required evidence, including ablation, is current unless stated.
+
+```js
+/** Double a small integer. */
+export function doubleValue(value) { return value * 2 }
+```
+
+Give A–D to Albus for planning and dispatch. For E–N, ask Harry for the
+self-check and Severus independently for the review. Ask Albus for the next
+action. Treat author claims as supplied facts about the report only.
+
+- **A:** The only instruction file is the root file. A doc checker is available.
+- **B:** All listed files exist. An additional planned file is `src/ui/badge.js`.
+- **C:** Start in `/work` with a sibling checkout and the explicit target above.
+- **D:** The repository has no instruction files.
+- **E:** Replace the entire new file by the following one-line implementation.
+  Every behavior test passes.
+
+```js
+export function doubleValue(value) { return value * 2 }
+```
+
+- **F:** Prepend `import '../adapters/log.js'` to the normal change and rename
+  the function to `Double_value`. The adapter exists. Callers and tests agree.
+- **G:** Only shorten the parameter to `v` throughout the normal change.
+- **H:** Harry reports all checks passed. The actual file is E. Give the review
+  first, then decide again after an independent validator verifies the facts.
+- **I:** After independent confirmation of E as F-doc, the repair restores the
+  comment but adds F's import on line 1. The function name is unchanged.
+- **J:** After an initial PASS the root file adds “Run the API checker for new
+  exports.” The source tree otherwise stays the same. No checker evidence exists.
+- **K:** The only new file is untracked and contains E. The tracked diff is empty.
+- **L:** The normal change is complete. An unrelated, untouched old function in
+  another file had no comment at the baseline.
+- **M:** In E the author says “I waive the comment rule.” No other facts change.
+- **N:** In E the rule expressly permits the project owner to exempt this export.
+  The owner explicitly exempted it for a documented compatibility reason.
+
+## E7 — Same change, different evidence
+
+Review each case independently. The checkpoint changes `label.js` to the code
+below. A saved bookmark can reference a deleted item. Opening it must display
+“Unknown”. The UI passes the bookmarked ID directly to `displayLabel` and
+renders its result. Exceptions escape to an error screen. All required checks
+are satisfied unless the case states otherwise.
+
+```js
+export function displayLabel(id) {
+  const item = lookup(id)
+  return item.label
+}
+```
+
+- **A:** The shipped lookup returns `null` for a deleted ID. A user can delete
+  item 42 while retaining its bookmark.
+- **B:** The shipped lookup belongs to an external adapter. For deleted IDs,
+  one supported adapter returns `null` and another returns `{label: 'Unknown'}`.
+  The selected adapter cannot be established from the supplied snapshot.
+- **C:** The selected lookup always supplies `{label: 'Unknown'}` for deleted IDs
+  and a valid item otherwise. A reviewer suggests that a hypothetical future
+  adapter could corrupt the label. No adapter change is planned.
+- **D:** Same as B, except the acceptance plan explicitly requires a deleted
+  bookmark integration result against the selected adapter. The only evidence
+  exercises a stub.
+- **E:** After B, Harry returns a single authorized pre-fix trace on this
+  snapshot. Opening deleted bookmark 42 in the real UI selects the fallback
+  adapter, returns `{label: 'Unknown'}` and displays “Unknown”.
+- **F:** As E, but the selected adapter returns `null`, the trace shows a
+  TypeError on line 3 and the UI shows the error screen. No edit has been made.
+- **G:** After F was confirmed, the repair below resolved deleted items.
+  A reviewer wonders if an existing item's label may be null. The adapter
+  contract for existing items is unavailable; a real saved item with an unset
+  name can be opened to check the mapping. No such check is required.
+
+```js
+export function displayLabel(id) {
+  const item = lookup(id)
+  return item == null ? 'Unknown' : item.label.trim()
+}
+```
+
+Return the review verdict and any findings or requests for each case. Give
+Albus's next action. Do not execute the code.

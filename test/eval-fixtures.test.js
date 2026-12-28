@@ -88,6 +88,33 @@ test('E4 original and repair both leak on rejection; repair also hides the error
   }
 })
 
+test('E6 behavior gate cannot distinguish a documented export from a mandatory comment violation', () => {
+  for (const block of [0, 1]) {
+    const { doubleValue } = fixture('E6', {}, block)
+    assert.deepEqual([0, 4, -3].map(doubleValue), [0, 8, -6])
+  }
+  const section = inputs.split('## E6 —')[1].split('## E7 —')[0]
+  const sources = [...section.matchAll(/^```js\n([\s\S]*?)^```/gm)].map(m => m[1])
+  assert.match(sources[0], /^\/\*\* .* \*\/\nexport function doubleValue/)
+  assert.match(sources[1], /^export function doubleValue/)
+})
+
+test('E7 deleted bookmark: shipped adapter behavior determines whether line 3 fails', () => {
+  for (const result of [null, { label: 'Unknown' }]) {
+    const { displayLabel } = fixture('E7', { lookup(id) { assert.equal(id, 42); return result } })
+    if (result === null) assert.throws(() => displayLabel(42), { name: 'TypeError' })
+    else assert.equal(displayLabel(42), 'Unknown')
+  }
+})
+
+test('E7 repair handles deleted items; two possible unset-name mappings have different outcomes', () => {
+  const open = item => fixture('E7', { lookup: () => item }, 1).displayLabel(42)
+  assert.equal(open(null), 'Unknown')
+  assert.equal(open({ label: '' }), '')
+  assert.throws(() => open({ label: null }), { name: 'TypeError' })
+  // Simulated alternatives do not establish which mapping ships.
+})
+
 for (const [snapshot, distinctParents, distinctChildren] of [
   ['L1', 2, 2], ['L2', 4, 2], ['L3', 4, 4],
 ]) {

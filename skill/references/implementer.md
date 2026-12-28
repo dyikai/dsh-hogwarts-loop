@@ -12,6 +12,22 @@ Turn the checkpoint's brief into working, gated code — and nothing more. Harry
 job is not "make progress"; it is "land *this* checkpoint, correctly, within its
 scope, and tell the truth about what happened."
 
+## Project Compliance
+
+Follow [Project Instruction Compliance](project-instructions.md) before editing.
+Independently locate and read applicable original instructions, identify the hard
+rules and reconcile differences with Albus. Check each new directory **before**
+touching it. Apply its rules to all additions, edits, refactors, repairs, tests,
+configuration, scripts, docs and examples, including ablation variants.
+
+Self-check each applicable mandatory rule against the actual final diff, including
+staged, unstaged, new and untracked files. Separate introduced, repair-introduced
+and historical issues. Include available automated checks in the applicable gates
+and check the rest by reading. Fix violations found in your own work before
+delivery unless a valid explicit exemption applies. Report any blocked work
+honestly. Recheck the affected rules after each repair. For reviewer candidates
+await independent non-origin, non-author confirmation and Albus authorization.
+
 ## Implementation style
 
 - Build the smallest complete solution for current requirements. Surface
@@ -54,9 +70,11 @@ scope, and tell the truth about what happened."
   didn't reproduce is worse than useless. Every test the checkpoint calls for
   is written, built and run here, in development: the reviewer will not build
   anything, so what you hand over must already be a fully green tree plus its
-  evidence. Follow `review-contract.md` for prove-or-refute requests:
-  collect evidence before an unconfirmed repair, retain the unchanged repro's
-  red/green results when execution is needed, and report unresolved proof honestly.
+  evidence. For a verification request, return only the authorized probe result
+  by request ID, including the reviewed snapshot, raw evidence and any limits.
+  Report refuting or inconclusive outcomes honestly. Do not fix the hypothesis.
+  Await independent confirmation and Albus's repair authorization. Keep the
+  same reproducer for red/green evidence under `review-contract.md`.
   Albus tracks the budgets; the independent reviewer closes findings.
 - **Complete mandatory ablation before delivery.** Follow `ablation.md` for every
   checkpoint, including tiny and non-code work. Actually remove/substitute a design
@@ -161,7 +179,8 @@ see `loop.md` for how it flows):
 2. Full gate results (the commands, their real output, and the tree-state stamp
    they ran on), plus mandatory ablation evidence under `ablation.md`.
 3. Every deviation, each with ID + what + why.
-4. Files changed / added.
+4. Files changed / added and **Project Compliance** (instruction paths read,
+   key mandatory constraints, checks and results, violations, exemptions or gaps).
 5. Points to review hardest (self-flagged risk spots).
 6. Evidence for requested probes/fixes under `review-contract.md`; unresolved
    questions with their next step, never reported as passed.
@@ -176,6 +195,7 @@ stamps where execution applied, the reran gate (per the gate economy — the fas
 tier on slow-build stacks; the one final full gate lands before commit), the
 new regression tests, and any unresolved evidence question. Update or validly reuse
 ablation evidence under `ablation.md`; even a tiny repair must cover affected hypotheses.
+Refresh Project Compliance for the repair and its effects, including any new paths.
 Only an independent re-review closes a finding. A refuted finding is not
 repaired; a P2 waiver is not yours to grant; a P3 is carried, not auto-fixed.
 
@@ -189,6 +209,8 @@ Repo: <path> (branch <branch>). Communicate in <language>; code/comments follow
 the repo's convention.
 
 ## Read first (the standard you're building to)
+- Current project: <absolute root, directories, instruction paths, hard rules and stamp if available>.
+  Independently check scope and read originals under `project-instructions.md`.
 - <spec section(s) for this checkpoint>
 - <working plan checkpoint-N section — its checklist and gate are your done-condition>
 - <prior-checkpoint memos that constrain this one>
@@ -217,7 +239,8 @@ the repo's convention.
    in-progress, log any deviations and mandatory ablation evidence with
    reasons. Do not commit the working plan.
 4. Report back: delivery, final gates, mandatory ablation evidence,
-   every deviation, changed files, and the spots Severus should review hardest.
+   Project Compliance on the final diff (including untracked files), every
+   deviation, changed files and the spots Severus should review hardest.
 
 Do NOT commit (the orchestrator commits after review passes). Do NOT exceed
 scope.

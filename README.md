@@ -20,10 +20,12 @@
 | Create or continue the same cast member within a parent session | the `hogwarts_dispatch` tool | registered by `index.js` |
 | Edit provider / model / effort / output cap per role | **Settings → Hogwarts Loop**, plus the Plugins page row for this plugin | `client.js` (browser half) |
 
-```jsonc
-// First call creates Harry; after CP1 passes, the next call continues him.
-hogwarts_dispatch({ role: "harry", description: "CP1 build", prompt: "<first brief>" })
-hogwarts_dispatch({ role: "harry", description: "CP2 build", prompt: "<next brief>" })
+```js
+const project = { root: '/work/app', directories: ['src/core', 'tests'],
+  instructions: ['AGENTS.md'], constraints: ['Document exports'], stamp: '<fingerprint>' }
+hogwarts_dispatch({ role: 'harry', description: 'CP1 build', prompt: '<first brief>', project })
+// After delivery and scope verification, here unchanged:
+hogwarts_dispatch({ role: 'severus', description: 'CP1 review', prompt: '<review brief>', project })
 ```
 
 **One parent session, one child per role.** Checkpoints and fix rounds keep the same `childId`; changing `description`, completing a CP, or becoming inactive does not create a new Harry. Each role is independent, so Harry and Severus retain separate histories. Dispatch is nonblocking: wait for a role's report before assigning its next CP; concurrent calls to that role do not create parallel workers.
@@ -31,6 +33,22 @@ hogwarts_dispatch({ role: "harry", description: "CP2 build", prompt: "<next brie
 Bindings survive plugin reload and resuming the same parent session. A continuation failure never silently creates a replacement. Older histories with ambiguous role bindings require intervention instead of guessing. A genuinely new parent session starts its own cast, rehydrated from the plan.
 
 Results distinguish `started` from `continued`. Creation reports the configured provider/model; continuation identifies the existing child rather than claiming it uses newly edited defaults. `cwd` is creation-only: a non-empty `cwd` on a later call is rejected. Omit it to preserve the child's established working directory. The roster label keeps the first `description`; later briefs do not relabel the child.
+
+## New in 1.1.0: project compliance and static review evidence
+
+Albus identifies the target before planning and maps mandatory rules to gates or
+code reading. Harry and Severus each read the scoped originals independently.
+Approval needs Harry's final-diff self-check and Severus's **Project Compliance:
+PASS** on the same snapshot and effective rules. Reassess affected evidence when
+either changes. See [project instructions](skill/references/project-instructions.md).
+
+The optional read-only `node "<skill>/scripts/project-instructions.mjs" "/work/app" src/core tests`
+lists DSH default candidates and a fingerprint for those ancestor chains. It also
+looks for `AGENTS.override.md`; DSH does not give that name automatic priority.
+Check applicability, custom sources and the actual rules yourself. Add `constraints`
+and send the current `project` each round. The tool validates the structure before
+dispatch, not the filesystem or compliance. It changes neither `cwd` nor access.
+Old calls without `project` still work: rediscover, don't reuse an old scope.
 
 ## Mandatory ablation
 
@@ -40,13 +58,17 @@ acceptance unchanged, verifies the combined survivor and supplies the evidence;
 Albus checks readiness and Severus audits read-only. The canonical
 [ablation policy](skill/references/ablation.md) also covers repair updates,
 unchanged-tree evidence reuse and explicit human waivers. This is a workflow gate,
-not runtime enforcement; direct manual dispatch skips the skill's checkpoint discipline.
+not runtime enforcement. One manual dispatch does not automate a checkpoint.
 
 ## Review discipline
 
-The [review contract](skill/references/review-contract.md) keeps a few rules:
-validate blocking candidates before repair, preserve evidence and finding IDs,
-and independently check the fix rather than repeating the whole review.
+The [review contract](skill/references/review-contract.md) admits candidate bugs
+only with a complete chain from reachable input to wrong result, including guards.
+A mandatory rule breach can be shown directly. Independent confirmation by someone
+other than the originator and author precedes repair; fixes get independent review.
+Separate falsifiable but incomplete questions as nonblocking verification requests
+without severity. Only Harry runs authorized probes. Discard speculation. A missing
+mandatory check can block as a separate P2; it does not prove a bug.
 Complete repair/re-review rounds and evidence-only batches have separate budgets;
 normal proof gathering is not counted as another repair round. Eligible same-root
 advisor-guided diagnosis or implementation has a narrow precedence rule, without
@@ -106,7 +128,7 @@ Three ways in:
 
 1. **Call the skill directly** — type `/hogwarts-loop` and its content is injected into the current session.
 2. **Say what you want** — *"plan this milestone with the hogwarts loop, then implement, review and commit each checkpoint"*. The skill carries a description, so the model also loads it by itself when a task matches.
-3. **Dispatch once by hand** — *"use `hogwarts_dispatch` to send harry to do X"*. This uses the plugin directly and skips the checkpoint / review discipline in the skill.
+3. **Dispatch once by hand** — *"use `hogwarts_dispatch` to send harry to do X"*. The role contract still applies, including to standalone reviews; this does not start the whole loop.
 
 How to tell it is really working:
 
@@ -146,7 +168,7 @@ Continue until solved with **no fixed collaboration-round or total-attempt cap**
 
 **Guidance ends at independent problem closure, not checkpoint completion.** Albus records the scoped evidence/exit and stops advisor dispatches; Harry continues independently. The same advisor child keeps memory but no standing task. A different problem needs its own three failures and fresh Albus scope/exit brief. [Problem-scoped advisor lifecycle](skill/references/review-contract.md#problem-scoped-advisor-lifecycle) defines target verification and unrelated-red attribution: local closure is not checkpoint APPROVE or permission to commit a red checkpoint.
 
-The *Escalation* section of [skill/SKILL.md](skill/SKILL.md) is the workflow rule; `DEFAULT_ROLES` in [index.js](index.js) defines the cast. These are **agent work contracts, not runtime ACLs or automatic counters**. Harry/Voldemort continuations prepend the current persona, including for historical children, without replacing the child or its creation-time model. Frozen old personas remain for identity matching only.
+The *Escalation* section of [skill/SKILL.md](skill/SKILL.md) is the workflow rule; `DEFAULT_ROLES` in [index.js](index.js) defines the cast. These are **agent work contracts, not runtime ACLs or automatic counters**. Harry/Severus/Voldemort continuations prepend the current persona, including for historical children, without replacing the child or its creation-time model. Frozen old personas remain for identity matching only.
 
 > The form writes this plugin's **profile row** (the `hogwarts-loop` entry in `cordis.patch.yml`). Editing that row's `config` by hand or in bulk works too; the field definitions are the `Config` export in `index.js`.
 
@@ -191,7 +213,8 @@ Expect `agentModel` / `config.model` to equal that role's configured model.
 └── skill/
     ├── SKILL.md              # the loop overview + "dispatch with hogwarts_dispatch"
     ├── references/*.md       # planner / implementer / reviewer / loop / example /
-    │                         # review-contract / evaluation
+    │                         # project-instructions / review-contract / ablation / evaluation
+    ├── scripts/project-instructions.mjs  # read-only scoped discovery and stamp
     └── assets/
         ├── plan-template.md  # working plan: risk, review ledger, convergence
         ├── eval-inputs.md    # synthetic seed targets (reviewer-safe)

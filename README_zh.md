@@ -20,10 +20,12 @@
 | 同一父会话内按角色创建或继续原子代理 | `hogwarts_dispatch` 工具 | 由 `index.js` 注册 |
 | 按角色编辑 provider / 模型 / 推理强度 / 输出上限 | **设置 → 霍格沃茨循环**，以及 Plugins 页里本插件那一行的 Configure | `client.js`（浏览器半边） |
 
-```jsonc
-// 首次创建 Harry；CP1 通过后，再次调用会继续原来的 Harry。
-hogwarts_dispatch({ role: "harry", description: "CP1 build", prompt: "…首次简报…" })
-hogwarts_dispatch({ role: "harry", description: "CP2 build", prompt: "…下一项简报…" })
+```js
+const project = { root: '/work/app', directories: ['src/core', 'tests'],
+  instructions: ['AGENTS.md'], constraints: ['导出函数须有文档注释'], stamp: '<规范指纹>' }
+hogwarts_dispatch({ role: 'harry', description: 'CP1 build', prompt: '…首次简报…', project })
+// 交付后重新核对范围，此例中未变化：
+hogwarts_dispatch({ role: 'severus', description: 'CP1 review', prompt: '…审查简报…', project })
 ```
 
 **同一父 session，每个角色只有一个子会话。** 跨 CP 和修复轮次保持相同 `childId`；改变 `description`、完成 CP、进入 inactive 状态都不会新建 Harry。Harry 和 Severus 等不同角色各自保留独立上下文。派发不等待执行结束：收到该角色的报告后再安排下一个 CP；并发调用同一角色不等于多个并行工作者。
@@ -32,18 +34,33 @@ hogwarts_dispatch({ role: "harry", description: "CP2 build", prompt: "…下一�
 
 返回结果区分 `started` 和 `continued`：创建时报告所用 provider/model，继续时返回已有 childId，不声称已经套用新默认模型。`cwd` 仅用于首次创建；后续调用携带非空 `cwd` 会被拒绝，请省略它以保留子代理已有的工作目录。列表标签保留首次 `description`，后续简报不会重新命名子代理。
 
+## 1.1.0 新增：项目规范合规与静态审查证据链
+
+Albus 规划前确认目标仓库，把强制规则纳入 Gate 或代码阅读检查。Harry 和 Severus
+分别独立读取原文。批准前须核对 Harry 的最终差异自检与 Severus 的 **Project Compliance:
+PASS** 是否对应同一代码快照和有效规范。范围或规则变化后重新评估受影响的证据。
+详见[项目规范契约](skill/references/project-instructions.md)。
+
+可在授权环境执行只读命令 `node "<skill>/scripts/project-instructions.mjs" "/work/app" src/core tests`，
+获取指定目录及其祖先的默认候选路径和指纹。脚本补查 `AGENTS.override.md`，但 DSH
+默认不因这个文件名授予覆盖权。核对适用范围、自定义来源和原文后，补上 `constraints`，
+每轮传入最新 `project`。工具在派发前校验结构，不判定文件是否存在或代码是否合规，
+不改变 `cwd` 和权限。旧调用仍可省略 `project`，角色须主动发现规范，不沿用旧范围。
+
 ## 强制消融
 
 每个 checkpoint，无论体量、复杂度或是否改动运行时代码，都须在 approval review 前
 实际删除或更简单替换设计单元，完成至少一次有界对照实验。Harry 保持验收不变，验证
 最终组合版本并提供证据；Albus 检查就绪，Severus 只读审查。
 [消融规则](skill/references/ablation.md)集中规定修复增量补测、未变树证据复用及显式
-人类特许的边界。这是流程门禁，不是运行时强制机制；直接手工派发跳过技能的 checkpoint 纪律。
+人类特许的边界。这是流程门禁，不是运行时强制机制；一次手工派发不会自动执行整个 checkpoint。
 
 ## 审查纪律
 
-[评审契约](skill/references/review-contract.md)保留几条核心规则：阻断候选先验证再修复，
-保留证据和稳定 ID，修复后独立验证，不反复重审已解决的问题。
+[评审契约](skill/references/review-contract.md)要求候选 Bug 有从可达输入到错误结果的完整证据链，
+包括对防护机制的检查。明确的规范违规可直接用静态对照证明。修复前由非提出者、非代码作者
+独立确认，修复后独立复审。有依据但缺少关键证据的疑问单列为验证请求，不定级、不单独阻断批准，
+仅 Harry 执行获准的验证。纯猜测直接丢弃。缺少明确要求的验证可以独立报 P2，但不能由此推断 Bug。
 完整的“修复→复审”轮次与纯采证批次分别限额；正常取证不再多算一次修复轮次。
 满足条件的同问题顾问指导诊断或实施有特定优先规则，不以改代码为前提，不重置累计历史，也不豁免盲目探针 churn 或无关工作（见下文升级路径）。
 
@@ -98,7 +115,7 @@ plugin_manager -> { action: "remove_bundle", target: "@dyikai/dsh-hogwarts-loop"
 
 1. **直接调用技能** —— 输入 `/hogwarts-loop`，技能内容会注入当前会话。
 2. **说人话** —— 「用 hogwarts loop 把这个里程碑拆成 checkpoint，逐个实现、评审、提交」。技能目录里带描述，任务匹配时模型也会自己加载。
-3. **只想手工派发一次** —— 「用 `hogwarts_dispatch` 派 harry 去做 X」。这会直接用插件能力，跳过技能里的 checkpoint / 评审纪律。
+3. **只想手工派发一次** —— 「用 `hogwarts_dispatch` 派 harry 去做 X」。角色契约仍然适用，独立单次审查也一样，但不会自动启动完整循环。
 
 怎么确认它真的在干活：
 
@@ -138,7 +155,7 @@ Albus 带上验收标准、三次改动及失败、已排除项和当前假设�
 
 **指导止于当前问题的独立关闭，不等待整个 checkpoint 完成。** Albus 记录局部证据／退出并立即停派顾问，Harry 独立继续剩余工作。同一个 V 子会话保留记忆但无常驻任务；不同问题须自身三次失败、Albus 重新授权范围／退出标准及新简报。[单问题顾问生命周期](skill/references/review-contract.md#problem-scoped-advisor-lifecycle)规定目标验证与无关 red 的归因要求：局部关闭不是 checkpoint APPROVE，更不能据此提交红色 checkpoint。
 
-[skill/SKILL.md](skill/SKILL.md) 的 *Escalation* 是流程规则，[index.js](index.js) 的 `DEFAULT_ROLES` 定义角色。这些是 **agent 工作契约，不是运行时 ACL 或自动计数器**。Harry/Voldemort 续接会重发当前 persona，旧子角色也一样，不替换 child 或创建时模型；冻结的旧 persona 只用于识别历史身份。
+[skill/SKILL.md](skill/SKILL.md) 的 *Escalation* 是流程规则，[index.js](index.js) 的 `DEFAULT_ROLES` 定义角色。这些是 **agent 工作契约，不是运行时 ACL 或自动计数器**。Harry/Severus/Voldemort 续接会重发当前 persona，旧子角色也一样，不替换 child 或创建时模型；冻结的旧 persona 只用于识别历史身份。
 
 > 表单写入的是 **profile 的该插件条目**（`cordis.patch.yml` 里的 `hogwarts-loop` 行）。想手工改或批量改也可以直接写那行的 `config`，字段定义见 `index.js` 里导出的 `Config`。
 
@@ -183,7 +200,8 @@ console.log(ev.find((e) => e.type === "request/header")?.data.header.config);
 └── skill/
     ├── SKILL.md              # 循环总览 + 「用 hogwarts_dispatch 派发」
     ├── references/*.md       # planner / implementer / reviewer / loop / example /
-    │                         # review-contract / evaluation
+    │                         # project-instructions / review-contract / ablation / evaluation
+    ├── scripts/project-instructions.mjs  # 只读查找适用范围内的规范并计算指纹
     └── assets/
         ├── plan-template.md  # 计划模板：风险、审查台账、收敛计数
         ├── eval-inputs.md    # 合成种子输入（可给审查者）

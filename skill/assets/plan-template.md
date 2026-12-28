@@ -8,13 +8,15 @@
 > exception; this shipped template is a product asset.
 >
 > Source of truth: <spec/design/roadmap>
-> Branch/base: <branch + hash>
+> Target: <absolute repository root, independent of cwd>
+> Branch/base: <branch + hash, pre-existing changes and untracked contents>
 > UI truth: <Figma links, or none → manual acceptance>
 > Gate economy: <cheap | expensive>; full gate cost: <measured time>
 > Milestone gates: <unaffordable suites + scheduled CPs/closeout, or none>
 > Cast: <parent; persistent Harry/Severus childIds; specialists only when used>
 >
-> Rules: `references/review-contract.md` (validation, closure and budgets),
+> Rules: `references/project-instructions.md` (scope, evidence and exceptions),
+> `references/review-contract.md` (validation, closure and budgets),
 > `references/ablation.md` (mandatory ablation), `references/loop.md` (cleanup).
 > Omit only inapplicable optional sections; mandatory ablation cannot be omitted.
 > This is not an additional signoff checklist.
@@ -34,7 +36,12 @@
 
 **Carried memos:** <constraints that affect this CP>
 **Gate:** fast <commands/assertions>; full <commands/assertions>
-**Acceptance:** <top-level requirements this CP satisfies>
+**Project scope:** <affected directories, applicable AGENTS.md / AGENTS.override.md
+paths and stamp or none, material conflicts, changes since last handoff>
+**Acceptance:** <spec requirements and mandatory rules by scope → gate or reading>
+**Project Compliance:** <Harry's self-check and Severus's independent PASS / FAIL /
+UNVERIFIED on current snapshot, open IDs, verification gaps or permitted exceptions
+with authority, scope and reason. Only PASS allows checkpoint APPROVE.>
 **Mandatory ablation:** <baseline + green candidate; unchanged acceptance; bounded
 hypotheses; actual deletion/substitution variants + patches/stamps/raw results;
 keep/revert/unresolved reasons; validated survivor + final gates; repair updates or
@@ -50,7 +57,10 @@ latest advice, actual evidence and reassessment; bounded diagnosis or implementa
 (no code-edit prerequisite): new/revised question, commands, time/scenario limits
 and decidable signals; validate evidence before repair; review-contract.md
 precedence for this problem only, no counter reset or blind/unrelated-probe exemption>
-**Open findings:** <ID, severity, location, failure/guard, evidence or next step>
+**Open findings:** <ID, severity, complete evidence chain, validation status>
+**Verification requests, if any:** <V-ID, needs-evidence, facts and location,
+missing premise, real entry/input, bounded check and decisive outcomes. No severity.>
+**Required proof gaps, if any:** <binding requirement → missing evidence; separate P2>
 **Decisions:** <validation/closure reasons; attributed P2 waiver or budget extension
 only when needed; preserve counters and same-root attempt counts>
 **Material risk, if any:** <changed property; evidence; missing specialist coverage>
@@ -61,7 +71,7 @@ and verifier; failure thresholds and authorized stop/rollback/escalation action>
 
 Collapse resolved findings into memos that constrain future work; don't keep the
 full narrative in every subsequent brief. At pass or stop, add one feedback note:
-confirmed/refuted/needs-evidence counts, escaped defects, budgets used and measured
+confirmed/refuted findings, separate request counts, escaped defects, budgets used and measured
 cost (or unavailable). Accepted fixes are not automatically ground truth.
 
 ## Acceptance mapping

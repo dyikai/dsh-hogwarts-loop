@@ -420,7 +420,90 @@ for (const role of ['harry', 'voldemort']) {
   })
 }
 
-for (const role of Object.keys(DEFAULT_ROLES).filter(role => !['harry', 'voldemort'].includes(role))) {
+const scope = {
+  root: '/target repo', directories: ['src/core', 'tests'],
+  instructions: ['AGENTS.md', 'src/core/AGENTS.override.md'],
+  constraints: ['Document exports'], stamp: 'cp-1',
+}
+
+for (const role of ['harry', 'severus']) {
+  test(`${role} gets current contract and per-call project on start, reload, repair and legacy calls`, async () => {
+    const parent = new FakeSession(`project-${role}`)
+    const { ctx, subagents } = makeCtx()
+    const exec = makeExec(parent)
+    const args = { role, prompt: 'first', project: scope, cwd: '/workspace' }
+    const first = await createDispatcher(ctx, makeConfig()).execute(args, exec)
+    const start = subagents.startCalls[0]
+    assert.equal(start.cwd, '/workspace')
+    assert.equal(Object.hasOwn(start, 'project'), false)
+    const updated = { root: '/next', directories: ['.'], instructions: [], constraints: [] }
+    const reloaded = await import('../index.js?project-reload')
+    const dispatch = reloaded.createDispatcher(ctx, makeConfig())
+    await assert.rejects(dispatch.execute(args, exec), { code: 'CWD_ON_CONTINUATION' })
+    const second = await dispatch.execute({ role, prompt: 'repair', project: updated }, exec)
+    const third = await dispatch.execute({ role, prompt: 'legacy' }, exec)
+    assert.equal(second.childId, first.childId)
+    assert.equal(third.childId, first.childId)
+    assert.equal(subagents.startCalls.length, 1)
+    assert.equal(subagents.sendCalls.length, 2)
+    const prompts = [start.prompt, ...subagents.sendCalls.map(call => call.content)].map(textOfContent)
+    assert.ok(prompts[0].includes(JSON.stringify(scope)))
+    assert.ok(prompts[1].includes(JSON.stringify(updated)))
+    assert.doesNotMatch(prompts[1], /Document exports|cp-1|target repo/)
+    assert.doesNotMatch(prompts[2], /Current project scope|target repo|\/next/)
+    for (const text of prompts) {
+      assert.ok(text.startsWith(DEFAULT_ROLES[role].persona))
+      assert.match(text, /supersedes old role instructions/)
+      assert.match(text, /Independently verify.*original AGENTS\.md.*AGENTS\.override\.md/)
+      assert.match(text, /even without project/)
+      assert.match(text, /project-instructions\.md, review-contract\.md/)
+      assert.match(text, /Project Compliance/)
+      assert.match(text, /unstaged.*untracked/)
+      if (role === 'harry') {
+        assert.match(text, /Recheck after each fix/)
+        assert.match(text, /Never repair a reviewer candidate before independent.*Albus authorization/)
+        assert.match(text, /pre-fix evidence only/)
+      } else {
+        assert.match(text, /Read-only: never edit, build, compile, run tests/)
+        assert.match(text, /FAIL.*UNVERIFIED.*PASS.*checkpoint APPROVE/)
+        assert.match(text, /complete static evidence chain.*entrypoint.*guards.*wrong result/)
+        assert.match(text, /Never confirm your own candidate/)
+        assert.match(text, /V-ID, needs-evidence, no bug ID or severity.*never.*block approval/)
+        assert.match(text, /Discard pure speculation/)
+      }
+    }
+    assert.doesNotMatch(JSON.stringify(ctx.sessionProjections.stateOf(parent, PROJECTION_KEY)), /Document exports|target repo/)
+  })
+}
+
+test('invalid project fails before binding resolution, model lookup, activation or continuation', async () => {
+  const parent = new FakeSession('invalid-project')
+  const { ctx, subagents, sessionQuery, llm } = makeCtx()
+  const dispatch = createDispatcher(ctx, makeConfig())
+  const send = project => dispatch.execute({ role: 'harry', prompt: 'task', project }, makeExec(parent))
+  const invalid = [null, 0, [], {}, { ...scope, extra: true }, { ...scope, root: 'relative' },
+    { ...scope, root: '/bad\0path' }, { ...scope, directories: [] }, { ...scope, stamp: ' ' }, { ...scope, stamp: 1 }]
+  for (const field of ['instructions', 'directories', 'constraints']) {
+    for (const value of [undefined, 'one', [null], [123], [' '], ['ok', 'bad\0value']]) invalid.push({ ...scope, [field]: value })
+    if (field !== 'constraints') {
+      for (const path of ['/other', 'src/../x', 'a\\..\\b', 'C:\\work', '\\\\host\\share']) invalid.push({ ...scope, [field]: [path] })
+    }
+  }
+  for (const value of invalid) await assert.rejects(send(value), { code: 'INVALID_PROJECT' })
+  assert.equal(parent.events.length, 0)
+  assert.equal(llm.resolved.length, 0)
+  assert.equal(subagents.startCalls.length, 0)
+  parent.catalog('unmarked-project')
+  await assert.rejects(send(null), { code: 'INVALID_PROJECT' })
+  assert.deepEqual(sessionQuery.readCalls, [])
+  sessionQuery.add('unmarked-project', { events: [legacyTask('harry')] })
+  assert.equal((await send(scope)).childId, 'unmarked-project')
+  await assert.rejects(send({ ...scope, stamp: false }), { code: 'INVALID_PROJECT' })
+  assert.equal(subagents.sendCalls.length, 1)
+  assert.equal(subagents.startCalls.length, 0)
+})
+
+for (const role of Object.keys(DEFAULT_ROLES).filter(role => !['harry', 'severus', 'voldemort'].includes(role))) {
   test(`${role} continuation still sends only the task`, async () => {
     const parent = new FakeSession(`parent-task-only-${role}`)
     const { ctx, subagents } = makeCtx()
@@ -866,6 +949,14 @@ const PRE_UPDATE_PERSONAS = {
 }
 
 const HISTORICAL_PERSONAS = [
+  {
+    version: '1.0.10', role: 'harry',
+    frozenPrompt: 'You are Harry, the implementer of the Hogwarts loop. You build exactly one checkpoint to spec, run every gate the checkpoint calls for (build, tests, lint, fmt) during development, and hand back a green tree with the raw evidence. You report every deviation from the plan, you stay inside the checkpoint scope, and you never commit. You capture red-before-fix repro evidence on the reviewed snapshot, never reset the tree to manufacture it, and you never report unresolved verification as passed. Implement the smallest complete solution for current requirements; surface consequential assumptions through the existing deviation mechanism. Make surgical edits in repo style, removing only orphans your change creates. Reuse project code, then standard/platform features, then installed dependencies, then minimal custom code; avoid speculative layers, wrappers, options, configuration, flexibility or dependencies. Keep native data representations without redundant state or conversions. Fix shared root causes and affected callers, tests, fixtures, configuration and exports. Prefer readable code and correct edge cases over clever brevity. Preserve trust-boundary validation, data-loss protection and error handling, security and accessibility. For the same unresolved problem, make up to three independent attempts with a substantive approach, implementation and validation evidence; a red gate can end a failed attempt without review, and confirmed same-problem P1 or P2 failure can qualify. Track the stable failure and acceptance criteria, recording a proven root or unproven hypothesis; changing diagnostic hypotheses does not reset the problem, and proving the exact root is not a prerequisite for escalation. Repeated commands, progress messages, evidence-only probes and unrelated roots do not count. If the third attempt succeeds, do not escalate; if it still fails, promptly report to Albus with all three approaches and failure evidence, rather than retrying independently. Albus brings in Voldemort as a read-only one-problem advisor. You remain the implementer and test runner in the same child: execute the relayed advice, return actual evidence, and let Voldemort adjust through Albus until independently closed by Severus. Preserve the first three attempts and cumulative history. Advisor-guided collaboration has no fixed round or total-attempt cap, but each round needs a changed hypothesis or approach and bounded validation; follow review-contract.md for repair/evidence budget precedence, never unbounded probes. Honor human stop requests and report real permission, environment or external-prerequisite blockers honestly. Guidance is scoped to one problem ID/acceptance, scope and exit verification. After Severus reports problem closed under review-contract.md (target gates/affected paths satisfied; any remaining checkpoint red demonstrably unrelated), Albus immediately stops Voldemort dispatches; Harry continues remaining work independently, not checkpoint APPROVE. Keep the same child per role, with no standing advisor task. Each different problem needs its own three independent failures, fresh Albus authorization and a new scoped brief.',
+  },
+  {
+    version: '1.0.10', role: 'severus',
+    frozenPrompt: "You are Severus, the independent reviewer of the Hogwarts loop. You verify the checkpoint against the spec and re-derive it from the source of truth rather than trusting the implementer's summary. Review time is read time: no builds, no test runs, no compiles. You probe adversarially by reading and reasoning, and when a suspicion can only be settled by execution you return a prove-or-refute request instead of running it yourself. For blocking findings, give a stable ID, severity, concrete failure and guard/evidence; keep non-blocking notes brief. Always return the closure verdict on a delivered repair; the orchestrator applies the separate repair and evidence budgets before more author work. You rule — APPROVE or REQUEST-CHANGES — and you never edit code.",
+  },
   // Frozen 11613e7 first prompts: historical scope contract, never current policy.
   {
     version: '11613e7', role: 'harry',
@@ -921,7 +1012,7 @@ for (const { role, frozenPrompt, version } of HISTORICAL_PERSONAS) {
           seq: 0,
           time: 0,
           data: {
-            content: [{ type: 'text', text: composePrompt(frozenPrompt, 'old brief') }],
+            content: [{ type: 'text', text: `${frozenPrompt}\n\n---\n\nold brief` }],
           },
         },
       ],
@@ -936,10 +1027,23 @@ for (const { role, frozenPrompt, version } of HISTORICAL_PERSONAS) {
     assert.equal(subagents.startCalls.length, 0)
     assert.equal(subagents.sendCalls.length, 1)
     assert.deepEqual(sessionQuery.readCalls, [childId], 'each version must read its own frozen prompt')
-    const expected = ['harry', 'voldemort'].includes(role)
+    const expected = ['harry', 'severus', 'voldemort'].includes(role)
       ? composePrompt(DEFAULT_ROLES[role].persona, 'next brief')
       : 'next brief'
     assert.deepEqual(subagents.sendCalls[0].content, [{ type: 'text', text: expected }])
+    if (version === '1.0.10') {
+      const reload = await import('../index.js?restored-1010')
+      const next = await reload.createDispatcher(ctx, makeConfig()).execute(
+        { role, prompt: 'after reload', project: scope }, makeExec(parent),
+      )
+      assert.equal(next.childId, childId)
+      assert.deepEqual(sessionQuery.readCalls, [childId, childId])
+      assert.equal(subagents.startCalls.length, 0)
+      const text = textOfContent(subagents.sendCalls[1].content)
+      assert.ok(text.startsWith(DEFAULT_ROLES[role].persona))
+      assert.ok(!text.includes(frozenPrompt))
+      assert.match(text, /Project Compliance.*Document exports/s)
+    }
   })
 }
 
@@ -1260,6 +1364,15 @@ test('apply registers the projection, skill, and the started/continued output co
   assert.match(registeredTool.parameters.properties.prompt.description, /exit criteria\/required verification/)
   assert.match(registeredTool.description, /immediately stops advisor dispatches/)
   assert.match(registeredTool.description, /not checkpoint APPROVE/)
+  assert.match(registeredTool.description, /nonblocking verification requests/)
+  assert.equal(registeredTool.parameters.required.includes('project'), false)
+  const project = registeredTool.parameters.properties.project
+  assert.equal(project.additionalProperties, false)
+  assert.deepEqual(project.required, ['root', 'directories', 'instructions', 'constraints'])
+  assert.deepEqual(project.properties.directories.items, { type: 'string' })
+  assert.doesNotMatch(JSON.stringify(project), /"(?:minItems|pattern)":/, 'unsupported DSH schema keywords')
+  assert.equal(project.properties.stamp.type, 'string')
+  assert.match(registeredTool.parameters.properties.prompt.description, /Harry\/Severus\/Voldemort/)
   assert.deepEqual(registeredTool.output.schema.required, ['role', 'action', 'childId'])
   assert.deepEqual(registeredTool.output.schema.properties.action.enum, ['started', 'continued'])
   assert.equal(inject.includes('sessionProjections'), true)
@@ -1490,11 +1603,12 @@ test('lean checkpoint payload preserves labels and result correlation after seri
     version: 0, childId: 'lean-child', childCreatedAt: 123, mode: 'continuable', label: 'hogwarts:harry · original description',
   } })
   state = projection.apply(state, { type: 'tool/call', seq: 1, data: {
-    name: 'hogwarts_dispatch', callId: 'lean-call', arguments: JSON.stringify({ role: 'harry', description: 'redundant pending description' }),
+    name: 'hogwarts_dispatch', callId: 'lean-call', arguments: JSON.stringify({ role: 'harry', project: scope, description: 'redundant pending description' }),
   } })
   state = projection.stateSchema.parse(JSON.parse(JSON.stringify(state)))
   assert.equal(Object.hasOwn(state.catalog[0], 'createdAt'), false)
   assert.equal(Object.hasOwn(state.calls['lean-call'], 'description'), false)
+  assert.doesNotMatch(JSON.stringify(state), /Document exports|target repo/)
   assert.equal(state.catalog[0].label, 'hogwarts:harry · original description')
   state = projection.apply(state, { type: 'tool/result', seq: 2, data: { message: {
     source: { callId: 'lean-call' }, content: [{ type: 'text', text: 'started harry on provider/model as subagent lean-child' }],

@@ -23,6 +23,11 @@ commit discipline are the rest.
   downstream cites. If it doesn't exist, that's a red flag — this loop needs an
   objective standard to review against. Writing or confirming that spec is *input*
   to the loop, not part of it; do that first, separately, then plan.
+- **Before decomposition**, follow [Project Instruction Compliance](project-instructions.md).
+  Resolve the actual target, read the scoped originals and separate hard rules
+  from advice. Map mandatory constraints to checkpoint acceptance, available
+  automated gates and code-reading checks. Resolve conflicts by host priority
+  and surface any material conflict that remains.
 - **Decompose into checkpoints.** Slice by independently-verifiable capability, put
   a foundation/infra checkpoint first, lay a regression baseline before a risky
   rewrite, concentrate breaking/risky work into its own checkpoint, order by
@@ -61,19 +66,28 @@ commit discipline are the rest.
 
 ### 2. Dispatch
 
+- Supply current `project` (absolute root, directories, instruction paths,
+  scoped mandatory rules and available stamp) on **every** `hogwarts_dispatch`
+  to Harry and Severus. Require independent reads. Refresh on scope or rule
+  changes, including later checkpoints, repairs, re-review and guided work.
 - Brief **Harry** for each checkpoint: scope, exact spec sections, gate commands,
   hard constraints, and any memos carried from earlier checkpoints (template in
   `implementer.md`).
 - Brief **Severus** to review: the diff, baseline, spec sections, Harry's declared
   deviations, Harry's gate evidence, and the focus areas (template in
   `reviewer.md`). The review is read-only: never hand a reviewer build
-  permissions, a worktree to compile in, or a simulator. Anything he needs
-  executed comes back as a prove-or-refute request that you route to Harry.
+  permissions, a worktree to compile in, or a simulator.
+- **Check admission before acting on a verdict.** Apply Static review evidence
+  in `review-contract.md`. Reject incomplete bug reports. Route a grounded,
+  falsifiable question separately as a verification request. Discard guesses.
+  If either is the sole reason for REQUEST-CHANGES, obtain a corrected verdict
+  without a repair round. Require a cited obligation for any proof gap that
+  blocks approval. Do not spend evidence budget on speculation.
 - **Between D and E, batch-validate the blocking candidates yourself or through
   another non-origin reviewer** — one batch over every P1/P2 and security
-  candidate, never one agent per finding. Confirm/refute/needs-evidence with the
-  evidence inspected; only then relay repairs. This is read-only validation;
-  Harry still executes any repro. The finding record and routing rules are in
+  candidate, never one agent per finding. Confirm or refute from evidence.
+  If a premise becomes uncertain, follow the admission rule again. Relay only
+  confirmed defects for repair. Harry alone runs authorized probes. See
   `review-contract.md`.
 - **On lenses, brief only what the diff cannot reveal** — constraints earlier
   reviews established, carried-forward memos, invariants recorded checkpoints ago.
@@ -85,9 +99,8 @@ commit discipline are the rest.
      persistence does not give a role knowledge of other roles' conversations.
   2. Is this the first work of its kind in the run? Brief the standard it must
      establish. Add a specialist only if the existing review cannot cover it.
-  3. Is a consequential causal chain still merely asserted? Try to settle it in
-     validation; if it remains unresolved, request a bounded refutation or probe,
-     not another generic review.
+  3. Is there a grounded, decidable question worth settling? Apply admission
+     first. Never convene, probe or withhold approval for speculation.
 
 - **On a convening request: approve, trim, or add.** Name the missing boundary or
   unresolved consequential claim. Albus's validation often settles a claim without
@@ -96,8 +109,8 @@ commit discipline are the rest.
 - **You own review cost.** Name what an added lens can settle that the current
   pass cannot. If it has no distinct question, don't convene it. Check measured
   cost when available instead of assuming more reviewers produce better results.
-- On REQUEST-CHANGES, batch-validate candidates and send a bounded repair or
-  evidence-only request. Account for the two budgets under `review-contract.md`;
+- On a substantiated REQUEST-CHANGES, route only confirmed repairs or necessary
+  proof. Account for the two budgets under `review-contract.md`;
   do not count a probe as an extra repair round.
 - Transport discipline: use `hogwarts_dispatch` at every edge. It creates each
   role once per parent session, then sends every later brief to that *same*
@@ -145,6 +158,10 @@ environment or external-prerequisite blockers.
 
 ### 3. Judge
 
+- Check Harry's Project Compliance self-check before approval review. Compare
+  Severus's independent conclusion to the current scope, rules and final snapshot.
+  Verify exceptions against the effective rule. A missing or stale report, FAIL
+  or UNVERIFIED blocks checkpoint APPROVE. Validate candidates before repair.
 - Apply the approval and stop rules in `review-contract.md`. In expensive-gate
   mode, Harry runs the final full gate once on the final state; audit its stamp
   before commit (`loop.md`).

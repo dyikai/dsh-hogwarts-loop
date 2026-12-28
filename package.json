@@ -1,13 +1,13 @@
 {
   "name": "@dyikai/dsh-hogwarts-loop",
-  "version": "1.0.10",
+  "version": "1.1.0",
   "description": "Hogwarts-loop as a DeepSeek Harness plugin: per-role subagent dispatch on configurable models, with a client settings page.",
   "author": "dyikai",
   "type": "module",
   "main": "./index.js",
   "scripts": {
     "test": "node --test",
-    "check": "node --check index.js && node --check client.js && git diff --check"
+    "check": "node --check index.js && node --check client.js && node --check skill/scripts/project-instructions.mjs && git diff --check"
   },
   "exports": {
     ".": "./index.js",
@@ -23,6 +23,7 @@
     "icon.svg",
     "skill/SKILL.md",
     "skill/references/*.md",
+    "skill/scripts/*.mjs",
     "skill/assets/*.md",
     "README.md",
     "README_zh.md",

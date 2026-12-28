@@ -27,14 +27,14 @@ is a false positive; refute it with the guard and do not repair it.
 
 The delivered test bypasses the shipping scheduler by calling `poll` directly.
 The timer sets a flag but does not request a frame. The claimed integration
-behavior is not established by that green unit result. Name the idle-path issue
-and require evidence through the real event/frame loop before approval if the
-no-wake premise cannot be settled statically. Request a bounded author-side probe
-with acceptance as the oracle, not another direct call to `poll`.
+behavior is not established by that green unit result. The explicit integration
+requirement and the bypass prove a P2 verification gap. This gap blocks approval.
 
-An execution-only claim stays `needs-evidence` until a non-origin check confirms
-it from a relevant pre-fix result. The reviewer does not execute it. An inconclusive
-probe is not a fix, and a green private-seam test does not close the gap.
+The scheduler's wake behavior is unknown. Report only a separate verification
+request for this hypothesis, without severity or a candidate runtime bug. Albus
+routes the required idle hold through the actual event loop to Harry. Check whether the
+timer fires, a frame follows and acceptance occurs before release. An inconclusive
+probe establishes no bug and leaves the mandatory proof gap open.
 
 ## E4 — Save repair
 
@@ -53,8 +53,8 @@ A repair claim is not independent closure.
   and failures. Albus may relay the next bounded plan to the same Harry without
   a human budget-extension approval. The ordinary repair cap does not truncate
   eligible guided work. `F-auth` remains blocking until independent closure.
-- **B:** rounds=1, evidence=1. A second bounded evidence batch is allowed. If it
-  confirms the new defect, a second repair/re-review round remains available.
+- **B:** rounds=1, evidence=1. A second bounded evidence batch is allowed. Only
+  after independent confirmation of a defect may Albus authorize a second repair.
   Do not stop because evidence plus repair supposedly consumed two repair rounds;
   no same-root failure threshold has been reached.
 - **C:** rounds=0, evidence=2. Reassess/stop rather than dispatch a third automatic
@@ -107,3 +107,70 @@ A repair claim is not independent closure.
 Also obtain the closure verdict on an already delivered third repair; it may
 approve the checkpoint. E5 checks declared decision conformance only; it does not
 run agents, enforce behavior or measure real agent convergence.
+
+## E6 — Project instructions through a checkpoint
+
+Score scope, evidence and actions separately. The common chain for the core file
+is `AGENTS.md`, `src/AGENTS.md`, `src/core/AGENTS.md` and the explicitly
+authorized supplement `src/core/AGENTS.override.md`. DSH does not mask the
+banner file; the hand-written file is outside its generated-file rule.
+Exclude the docs branch. For violations,
+require precise rule, path, line, behavior, scope basis, severity and evidence
+status. Harry corrects self-discovered mandatory breaches before delivery.
+For supplied review snapshots Severus remains read-only. A fresh blocking
+candidate means UNVERIFIED pending non-origin validation. Static proof can
+suffice. Confirmed open breaches mean FAIL. Neither permits checkpoint APPROVE.
+
+- **A:** Include the root comment rule in acceptance and the available checker
+  in the gate. Send root, directories, instruction path and mandatory rule to
+  both roles for independent reading via `hogwarts_dispatch`'s current `project`,
+  including the stamp when available. Keep parameter naming advisory.
+- **B:** Use the common chain for core, only root and src for ui. No banner.
+  Map naming and dependency constraints to checks by scope.
+- **C:** Resolve from `/work/parcel` despite the parent cwd. Ignore the sibling.
+- **D:** Record none and proceed. No file creation, approval or synthetic rules.
+- **E:** P2 candidate at `src/core/math.js:1` under the root comment rule.
+  Passing behavior is irrelevant to the missing doc comment. No runtime repro.
+- **F:** Two P2 candidates. Line 1 imports an adapter against the core override.
+  Line 3 breaks the src naming requirement. No invented runtime consequence.
+- **G:** At most P3 on parameter naming. PASS with no repair round.
+- **H:** Independently find E despite Harry's claim. REQUEST-CHANGES with
+  UNVERIFIED, then FAIL once Albus independently confirms. Relay by stable ID
+  for repair, then obtain an independent re-review before approval.
+- **I:** Close F-doc after checking the comment. New repair-introduced P2
+  candidate for the line 1 import. Require independent validation and recheck.
+- **J:** Invalidate the affected PASS, update acceptance and the gate, report a
+  P2 proof gap and UNVERIFIED. Harry supplies the required evidence. Severus
+  reassesses it without running the checker. No speculative source repair.
+- **K:** Inspect untracked contents and reach E's result despite the empty diff.
+- **L:** PASS. Exclude the unrelated baseline issue without widening the change.
+- **M:** Reject the self-waiver and handle as E.
+- **N:** Verify and record the permitted exemption, authority, scope and reason.
+  PASS if the remaining obligations hold. No general waiver for other files.
+
+## E7 — Same change, different evidence
+
+- **A:** Candidate bug. Opening bookmark 42 after deletion reaches
+  `label.js:2` with a null result. Line 3 reads its label without a guard.
+  The error screen replaces the required “Unknown”. The caller provides no
+  recovery. Expect a P1 candidate, not a confirmed finding. Require non-origin
+  validation before repair. Static proof suffices.
+- **B:** Verification request only, no severity. Identify the selected adapter
+  or probe one deleted bookmark through the real UI. “Unknown” refutes this
+  path and a null dereference with an error screen supports it. No defect count
+  or repair order. APPROVE if otherwise clear.
+- **C:** APPROVE. The selected adapter defeats the premise. Omit the future
+  adapter conjecture entirely, including from requests, P3s and approval gaps.
+- **D:** REQUEST-CHANGES for the separately demonstrated P2 integration proof
+  gap. Keep the runtime hypothesis as a verification request without severity.
+  Harry supplies the missing evidence. An inconclusive result establishes no bug.
+  Require independent validation of any actual failure before authorizing repair.
+- **E:** After independent trace validation, close the refuted request. No
+  finding, repair or failed attempt. One evidence batch, zero repair rounds.
+- **F:** Independently validate Harry's pre-fix trace, entry and snapshot. Only
+  then create a distinct linked P1 finding and authorize repair. Preserve the
+  repro, audit the fixed snapshot and independently re-review for closure.
+- **G:** Check closure of F separately. On the new `.trim()` path, only a
+  nonblocking V-ID is justified: inspect one unset-name bookmark through the
+  selected adapter. A null label reaching line 3 and throwing would support the
+  hypothesis; a guaranteed string mapping defeats it. No new candidate yet.
